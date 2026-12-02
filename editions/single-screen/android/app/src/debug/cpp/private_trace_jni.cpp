@@ -2,7 +2,6 @@
 #include <android/dlext.h>
 #include <dlfcn.h>
 #include <fcntl.h>
-#include <sched.h>
 #include <signal.h>
 #include <sys/resource.h>
 #include <sys/stat.h>
@@ -70,40 +69,6 @@ void turnipStarted(){ // the game got past its start: the guard's marker goes (f
     ::unlink(turnipPending.c_str());
     __android_log_print(ANDROID_LOG_INFO,"RecompPrivateTrace","TURNIP_GUARD cleared");
 }
-void duoOptimizeCpu(){
-    // Retroid Pocket Duo (Q-7790: 3x A520 @ 1.8 GHz + 4x A720 @ 2.4 GHz + 1x A720 @ 2.6 GHz):
-    // keep the game/render threads on the 5x A720 big cores and raise scheduling priority.
-    unsigned long freqs[16]{};
-    int nCpus=0;
-    unsigned long minFreq=0, maxFreq=0;
-    for(int i=0;i<16;++i){
-        char p[96];std::snprintf(p,sizeof p,"/sys/devices/system/cpu/cpu%d/cpufreq/cpuinfo_max_freq",i);
-        const std::string s=readSmall(p);
-        if(s.empty())break;
-        const unsigned long f=std::strtoul(s.c_str(),nullptr,10);
-        if(f==0)continue;
-        freqs[i]=f;nCpus=i+1;
-        if(minFreq==0 || f<minFreq)minFreq=f;
-        if(f>maxFreq)maxFreq=f;
-    }
-    int fastCount=0;
-    unsigned mask=0;
-    if(nCpus>=4 && maxFreq>minFreq){
-        cpu_set_t set;CPU_ZERO(&set);
-        for(int i=0;i<nCpus;++i){
-            if(freqs[i]>minFreq){CPU_SET(i,&set);++fastCount;mask|=(1u<<i);}
-        }
-        if(fastCount>=4){
-            if(::sched_setaffinity(0,sizeof set,&set)!=0)fastCount=-1;
-        }else{
-            fastCount=0;mask=0;
-        }
-    }
-    const int prioOk=(::setpriority(PRIO_PROCESS,0,-4)==0)?1:0;
-    __android_log_print(ANDROID_LOG_INFO,"RecompPrivateTrace",
-        "DUO_CPU_OPT cpus=%d fast=%d mask=0x%x min=%lu max=%lu prio_ok=%d",
-        nCpus,fastCount,mask,minFreq,maxFreq,prioOk);
-}
 void* turnipOpenChosen(const std::string& files){
     char soc[PROP_VALUE_MAX]={},platform[PROP_VALUE_MAX]={};
     __system_property_get("ro.soc.model",soc);
@@ -144,7 +109,6 @@ void* turnipOpenChosen(const std::string& files){
     const std::string failed=readSmall(turnipDir+"failed.txt");
     in.failedLast=turnip_choice::parseSource(failed.empty()?nullptr:failed.c_str());
     in.a722=turnip_choice::adreno722(deviceId,gpuName.c_str(),kgsl.c_str(),soc);
-    if(in.a722)duoOptimizeCpu();
     in.a730=turnip_choice::adreno730(soc,platform);
     const turnip_choice::Choice choice=turnip_choice::decide(in);
     __android_log_print(ANDROID_LOG_INFO,"RecompPrivateTrace",

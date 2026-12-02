@@ -66,7 +66,11 @@ final class SettingsSchema {
             TURNIP_TILES = "turnipTiles",
             TURNIP_TEXFAST = "turnipTexfast",
             // fork: submit_early.h switch (private-trace/diag-se-big): overlap pre-pass GPU work with G-buffer recording
-            EARLY_SUBMIT = "earlySubmit";
+            EARLY_SUBMIT = "earlySubmit",
+            // fork (Duo): dp_jobs_big.h switch (private-trace/diag-dp-jobs-big): pin 4 RAGE job workers to big cores {3-6}
+            JOBS_BIG = "jobsBig",
+            // fork (Duo): latency_lat2.h switch (private-trace/diag-lat-worker-boost): boost Vulkan worker to nice -4 during present drain
+            WORKER_BOOST = "workerBoost";
     /** Values of screenFill. */
     static final int SCREEN_FIT = 0, SCREEN_FILLED = 1;
     /** Values of touchControls. */
@@ -160,6 +164,8 @@ final class SettingsSchema {
             // (on by default: diag-se-big is one of the standing switches the app installs, config.json "switches"; off would
             // delete it at the next save)
             SettingSpec.toggleOn(EARLY_SUBMIT, "Performance", "Early GPU submit"),
+            SettingSpec.toggleOn(JOBS_BIG, "Performance", "RAGE jobs on big cores"),
+            SettingSpec.toggleOn(WORKER_BOOST, "Performance", "Vulkan worker boost"),
             // Update 1 P6 My Music: the mode, the volume steps (MyMusicSettings.VOLUMES, default 80 %) and the order
             SettingSpec.choice(MY_MUSIC, "Music", "Mode", new String[] {"off", "everywhere"}, new String[] {"Off", "Everywhere"},
                     MY_MUSIC_OFF, false),
@@ -331,6 +337,12 @@ final class SettingsSchema {
         if (key.equals(EARLY_SUBMIT)) return value != 0
                 ? "Submits pending passes before the heaviest pass (diag-se-big) to overlap CPU and GPU work."
                 : "Off: the first submission waits for the heaviest pass to be recorded (slower; for testing).";
+        if (key.equals(JOBS_BIG)) return value != 0
+                ? "Pins the 4 RAGE job workers to big cores {3-6} (diag-dp-jobs-big) to cut CPU bottlenecks while driving."
+                : "Off: RAGE job workers may run on little cores {0-2} (default).";
+        if (key.equals(WORKER_BOOST)) return value != 0
+                ? "Boosts the Vulkan worker to nice -4 during present drain (diag-lat-worker-boost) for smoother pacing."
+                : "Off: Vulkan worker stays at nice 0 (default).";
         if (key.equals(LANGUAGE)) return GameLanguage.HINT;
         if (value == 100) return null;
         if (key.equals(WORLD_TRAFFIC)) return "Moving cars the game adds around you.";

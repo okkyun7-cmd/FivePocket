@@ -22,6 +22,7 @@ final class DuoProfile {
     private DuoProfile() { }
 
     static final String RECORD = "settings/duo-defaults.txt";
+    static final String CPU_SWITCHES_RECORD = "settings/duo-cpu-switches-v1.txt";
     static final long ADRENO_722 = 0x43020100L;
 
     /** True on a Retroid Pocket Duo. filesDir: for the GPU probe line (null: the Build names only). */
@@ -69,10 +70,25 @@ final class DuoProfile {
      */
     static void atStart(File filesDir, SettingsStore.GameRunning running) {
         try {
-            if (new File(filesDir, RECORD).exists() || !isDuo(filesDir)) return;
-            // (the preset stays the player's; only the record is written, once, so later starts skip this without a scan)
-            writeRecord(new File(filesDir, RECORD), "kept default preset");
-            android.util.Log.i(ShipLog.TAG, "DUO_DEFAULTS kept default preset");
+            if (!isDuo(filesDir)) return;
+            if (!new File(filesDir, RECORD).exists()) {
+                // (the preset stays the player's; only the record is written, once, so later starts skip this without a scan)
+                writeRecord(new File(filesDir, RECORD), "kept default preset");
+                android.util.Log.i(ShipLog.TAG, "DUO_DEFAULTS kept default preset");
+            }
+            if (!new File(filesDir, CPU_SWITCHES_RECORD).exists()) {
+                // One-time seed on Duo so existing installs also get diag-dp-jobs-big and diag-lat-worker-boost enabled;
+                // the player can still toggle either off in Settings > Performance afterwards.
+                File ptDir = new File(filesDir, "private-trace");
+                if (ptDir.isDirectory() || ptDir.mkdirs()) {
+                    for (String rel : new String[] {RuntimeMapping.DP_JOBS_BIG, RuntimeMapping.LAT_WORKER_BOOST}) {
+                        File sw = new File(filesDir, rel);
+                        if (!sw.exists()) AtomicFiles.write(sw, new byte[0]);
+                    }
+                    writeRecord(new File(filesDir, CPU_SWITCHES_RECORD), "diag-dp-jobs-big diag-lat-worker-boost");
+                    android.util.Log.i(ShipLog.TAG, "DUO_CPU_SWITCHES seeded");
+                }
+            }
         } catch (Exception e) {
             android.util.Log.w(ShipLog.TAG, "DUO_DEFAULTS: " + e.getClass().getSimpleName());
         }
