@@ -173,11 +173,11 @@ inline void probe(void* vk){
 
 // Fork (2026-11-30): Mesa options for the player's tuning, applied before the driver is opened (Mesa reads them at device creation).
 // files/settings/turnip-env.txt: one NAME=VALUE per line; only names starting with TU_, FD_, IR3_ or MESA_ are taken (anything
-// else is ignored), at most 32 lines, values up to 255 characters. MESA_SHADER_CACHE_DIR defaults to files/turnip/shader-cache.
+// else is ignored), at most 32 lines, values up to 255 characters.
+// FivePocket already maintains its own VkPipelineCache (files/private-trace/pipeline-cache.bin) and loading-screen recipe
+// precompiler; disable Mesa's redundant on-disk shader cache by default (matching the upstream APK) to avoid double cache I/O stutter.
 inline void applyEnvironment(const std::string& files){
-    const std::string cache=files+"/turnip/shader-cache";
-    ::mkdir((files+"/turnip").c_str(),0700);::mkdir(cache.c_str(),0700);
-    ::setenv("MESA_SHADER_CACHE_DIR",cache.c_str(),0);
+    ::setenv("MESA_SHADER_CACHE_DISABLE","true",0);
     // Fork: Settings > Performance > Turnip rendering (TurnipDriver.RENDER_FILE): how Turnip draws a render pass. Its one word:
     //   bandwidth  TU_AUTOTUNE_ALGO=bandwidth (tiled in on-chip GMEM when that moves less memory; upstream Mesa's default)
     //   gmem       TU_DEBUG=gmem   (always tiled)        sysmem  TU_DEBUG=sysmem (always straight to memory)
