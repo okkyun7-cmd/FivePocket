@@ -70,7 +70,13 @@ final class SettingsSchema {
             // fork (Duo): dp_jobs_big.h switch (private-trace/diag-dp-jobs-big): pin 4 RAGE job workers to big cores {3-6}
             JOBS_BIG = "jobsBig",
             // fork (Duo): latency_lat2.h switch (private-trace/diag-lat-worker-boost): boost Vulkan worker to nice -4 during present drain
-            WORKER_BOOST = "workerBoost";
+            WORKER_BOOST = "workerBoost",
+            // fork (Duo): v346 audio thread on little cores {0-2} (private-trace/diag-v346-audio-little)
+            AUDIO_LITTLE = "audioLittle",
+            // fork (Duo): v202 scene workers on big cores {3-6} (private-trace/diag-place-scene-big)
+            SCENE_BIG = "sceneBig",
+            // fork (Duo): v333 second ADPF session for main + workers (private-trace/diag-v333-wide-hint)
+            WIDE_HINT = "wideHint";
     /** Values of screenFill. */
     static final int SCREEN_FIT = 0, SCREEN_FILLED = 1;
     /** Values of touchControls. */
@@ -166,6 +172,9 @@ final class SettingsSchema {
             SettingSpec.toggleOn(EARLY_SUBMIT, "Performance", "Early GPU submit"),
             SettingSpec.toggleOn(JOBS_BIG, "Performance", "RAGE jobs on big cores"),
             SettingSpec.toggleOn(WORKER_BOOST, "Performance", "Vulkan worker boost"),
+            SettingSpec.toggleOn(AUDIO_LITTLE, "Performance", "Audio on little cores"),
+            SettingSpec.toggleOn(SCENE_BIG, "Performance", "Scene workers on big cores"),
+            SettingSpec.toggleOn(WIDE_HINT, "Performance", "Wide ADPF CPU hint"),
             // Update 1 P6 My Music: the mode, the volume steps (MyMusicSettings.VOLUMES, default 80 %) and the order
             SettingSpec.choice(MY_MUSIC, "Music", "Mode", new String[] {"off", "everywhere"}, new String[] {"Off", "Everywhere"},
                     MY_MUSIC_OFF, false),
@@ -343,6 +352,15 @@ final class SettingsSchema {
         if (key.equals(WORKER_BOOST)) return value != 0
                 ? "Boosts the Vulkan worker to nice -4 during present drain (diag-lat-worker-boost) for smoother pacing."
                 : "Off: Vulkan worker stays at nice 0 (default).";
+        if (key.equals(AUDIO_LITTLE)) return value != 0
+                ? "Moves the audio engine thread to little cores {0-2} (diag-v346-audio-little) to free big cores for RAGE jobs."
+                : "Off: audio thread shares big cores (turn off if audio crackles).";
+        if (key.equals(SCENE_BIG)) return value != 0
+                ? "Pins the 4 scene workers to big cores {3-6} (diag-place-scene-big) instead of spilling to little cores."
+                : "Off: scene workers may run on little cores {0-2} (default).";
+        if (key.equals(WIDE_HINT)) return value != 0
+                ? "Extends Android ADPF performance hints to main and worker threads (diag-v333-wide-hint) for faster clock boost."
+                : "Off: ADPF hints render thread only (default).";
         if (key.equals(LANGUAGE)) return GameLanguage.HINT;
         if (value == 100) return null;
         if (key.equals(WORLD_TRAFFIC)) return "Moving cars the game adds around you.";

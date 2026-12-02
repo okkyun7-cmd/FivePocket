@@ -87,6 +87,9 @@ final class RuntimeMapping {
     static final String EARLY_SUBMIT_BIG = "private-trace/diag-se-big"; // fork: submit_early.h ModeBig switch
     static final String DP_JOBS_BIG = "private-trace/diag-dp-jobs-big"; // fork (Duo): pin 4 RAGE job workers to big cores {3-6}
     static final String LAT_WORKER_BOOST = "private-trace/diag-lat-worker-boost"; // fork (Duo): boost Vulkan worker during present drain
+    static final String AUDIO_LITTLE_SW = "private-trace/diag-v346-audio-little"; // fork (Duo): move audio thread to little cores {0-2}
+    static final String SCENE_BIG_SW = "private-trace/diag-place-scene-big"; // fork (Duo): pin 4 scene workers to big cores {3-6}
+    static final String WIDE_HINT_SW = "private-trace/diag-v333-wide-hint"; // fork (Duo): ADPF 2nd session for main + workers
     static final String MENU_MUSIC_TXT = MenuMusic.FILE; // "off" when Menu music is off (on, the default: no file), read by the launcher (next update)
 
     /**
@@ -104,7 +107,7 @@ final class RuntimeMapping {
      * Files of the app's own (touch-controls), written by plan() like the setting files but never looked for in the game library
      * (no game build reads them, so they are not runtime files and not probe names).
      */
-    private static final List<String> APP_FILES = Collections.unmodifiableList(Arrays.asList(TOUCH_CONTROLS_TXT, SCREEN_TXT, HAPTICS_TXT, MY_MUSIC_TXT, MenuWords.FILE, MenuWords.QUICK_FILE, DLC_PACKS, APP_ICON_TXT, MENU_MUSIC_TXT, GPU_DRIVER_TXT, TURNIP_RENDER_TXT, TURNIP_LRZ_TXT, TURNIP_TILES_TXT, TURNIP_TEXFAST_TXT, EARLY_SUBMIT_BIG, DP_JOBS_BIG, LAT_WORKER_BOOST));   // (Update 1: one list, haptics, My Music, the side menu's menu.txt and quick-menu.txt: owned, never in the plan)
+    private static final List<String> APP_FILES = Collections.unmodifiableList(Arrays.asList(TOUCH_CONTROLS_TXT, SCREEN_TXT, HAPTICS_TXT, MY_MUSIC_TXT, MenuWords.FILE, MenuWords.QUICK_FILE, DLC_PACKS, APP_ICON_TXT, MENU_MUSIC_TXT, GPU_DRIVER_TXT, TURNIP_RENDER_TXT, TURNIP_LRZ_TXT, TURNIP_TILES_TXT, TURNIP_TEXFAST_TXT, EARLY_SUBMIT_BIG, DP_JOBS_BIG, LAT_WORKER_BOOST, AUDIO_LITTLE_SW, SCENE_BIG_SW, WIDE_HINT_SW));   // (Update 1: one list, haptics, My Music, the side menu's menu.txt and quick-menu.txt: owned, never in the plan)
     /**
      * Developer test files of the world sliders (world_load.h). A stopped A/B script leaves one behind; the game
      * ignores a file that was there when it started, so removing a leftover changes no picture. Only ever removed.
@@ -317,6 +320,9 @@ final class RuntimeMapping {
         want.put(EARLY_SUBMIT_BIG, capabilities.effective(SettingsSchema.EARLY_SUBMIT, settings.get(SettingsSchema.EARLY_SUBMIT)) != 0 ? SWITCH : null);
         want.put(DP_JOBS_BIG, capabilities.effective(SettingsSchema.JOBS_BIG, settings.get(SettingsSchema.JOBS_BIG)) != 0 ? SWITCH : null);
         want.put(LAT_WORKER_BOOST, capabilities.effective(SettingsSchema.WORKER_BOOST, settings.get(SettingsSchema.WORKER_BOOST)) != 0 ? SWITCH : null);
+        want.put(AUDIO_LITTLE_SW, capabilities.effective(SettingsSchema.AUDIO_LITTLE, settings.get(SettingsSchema.AUDIO_LITTLE)) != 0 ? SWITCH : null);
+        want.put(SCENE_BIG_SW, capabilities.effective(SettingsSchema.SCENE_BIG, settings.get(SettingsSchema.SCENE_BIG)) != 0 ? SWITCH : null);
+        want.put(WIDE_HINT_SW, capabilities.effective(SettingsSchema.WIDE_HINT, settings.get(SettingsSchema.WIDE_HINT)) != 0 ? SWITCH : null);
 
         for (String leftover : REMOVE_ONLY) want.put(leftover, null);
 
@@ -440,6 +446,9 @@ final class RuntimeMapping {
         settings = supported(settings, capabilities, SettingsSchema.EARLY_SUBMIT, files.exists(EARLY_SUBMIT_BIG) ? 1 : 0);
         settings = supported(settings, capabilities, SettingsSchema.JOBS_BIG, files.exists(DP_JOBS_BIG) ? 1 : 0);
         settings = supported(settings, capabilities, SettingsSchema.WORKER_BOOST, files.exists(LAT_WORKER_BOOST) ? 1 : 0);
+        settings = supported(settings, capabilities, SettingsSchema.AUDIO_LITTLE, files.exists(AUDIO_LITTLE_SW) ? 1 : 0);
+        settings = supported(settings, capabilities, SettingsSchema.SCENE_BIG, files.exists(SCENE_BIG_SW) ? 1 : 0);
+        settings = supported(settings, capabilities, SettingsSchema.WIDE_HINT, files.exists(WIDE_HINT_SW) ? 1 : 0);
         return settings;
     }
 

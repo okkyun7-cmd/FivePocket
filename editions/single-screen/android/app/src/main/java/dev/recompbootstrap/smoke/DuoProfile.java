@@ -23,6 +23,7 @@ final class DuoProfile {
 
     static final String RECORD = "settings/duo-defaults.txt";
     static final String CPU_SWITCHES_RECORD = "settings/duo-cpu-switches-v1.txt";
+    static final String CPU_SWITCHES_V2_RECORD = "settings/duo-cpu-switches-v2.txt";
     static final long ADRENO_722 = 0x43020100L;
 
     /** True on a Retroid Pocket Duo. filesDir: for the GPU probe line (null: the Build names only). */
@@ -87,6 +88,18 @@ final class DuoProfile {
                     }
                     writeRecord(new File(filesDir, CPU_SWITCHES_RECORD), "diag-dp-jobs-big diag-lat-worker-boost");
                     android.util.Log.i(ShipLog.TAG, "DUO_CPU_SWITCHES seeded");
+                }
+            }
+            if (!new File(filesDir, CPU_SWITCHES_V2_RECORD).exists()) {
+                // One-time seed on Duo for audio-little, scene-big, and wide ADPF hint.
+                File ptDir = new File(filesDir, "private-trace");
+                if (ptDir.isDirectory() || ptDir.mkdirs()) {
+                    for (String rel : new String[] {RuntimeMapping.AUDIO_LITTLE_SW, RuntimeMapping.SCENE_BIG_SW, RuntimeMapping.WIDE_HINT_SW}) {
+                        File sw = new File(filesDir, rel);
+                        if (!sw.exists()) AtomicFiles.write(sw, new byte[0]);
+                    }
+                    writeRecord(new File(filesDir, CPU_SWITCHES_V2_RECORD), "diag-v346-audio-little diag-place-scene-big diag-v333-wide-hint");
+                    android.util.Log.i(ShipLog.TAG, "DUO_CPU_SWITCHES_V2 seeded");
                 }
             }
         } catch (Exception e) {

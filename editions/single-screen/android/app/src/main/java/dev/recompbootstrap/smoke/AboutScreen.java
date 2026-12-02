@@ -233,7 +233,9 @@ final class AboutScreen {
                     || spec.key.equals(SettingsSchema.GPU_DRIVER) || spec.key.equals(SettingsSchema.TURNIP_RENDER)
                     || spec.key.equals(SettingsSchema.TURNIP_LRZ) || spec.key.equals(SettingsSchema.TURNIP_TILES)
                     || spec.key.equals(SettingsSchema.TURNIP_TEXFAST) || spec.key.equals(SettingsSchema.EARLY_SUBMIT)
-                    || spec.key.equals(SettingsSchema.JOBS_BIG) || spec.key.equals(SettingsSchema.WORKER_BOOST)) { // (the app's own settings; next update: Menu music)
+                    || spec.key.equals(SettingsSchema.JOBS_BIG) || spec.key.equals(SettingsSchema.WORKER_BOOST)
+                    || spec.key.equals(SettingsSchema.AUDIO_LITTLE) || spec.key.equals(SettingsSchema.SCENE_BIG)
+                    || spec.key.equals(SettingsSchema.WIDE_HINT)) { // (the app's own settings; next update: Menu music)
                 continue;
             }
             if (MyMusicSettings.hiddenRow(spec.key)) continue;   // (Update 1: rows the launcher does not show are never named here)
