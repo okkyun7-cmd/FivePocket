@@ -87,7 +87,8 @@ inline bool adreno722(std::uint32_t deviceId, const char* gpuName, const char* k
     if (deviceId == Adreno722ChipId) return true;
     if (gpuName && std::strstr(gpuName, "Adreno (TM) 722")) return true;
     if (kgslModel && (std::strncmp(kgslModel, "Adreno722", 9) == 0)) return true;
-    return socIs(soc, "CQ7790") || socIs(soc, "CQ7790S") || socIs(soc, "QCS7790") || socIs(soc, "QCM7790");
+    return socIs(soc, "CQ7790") || socIs(soc, "CQ7790S") || socIs(soc, "QCS7790") || socIs(soc, "QCM7790") ||
+           socIs(soc, "Q7790") || socIs(soc, "Q-7790");
 }
 
 struct Inputs {

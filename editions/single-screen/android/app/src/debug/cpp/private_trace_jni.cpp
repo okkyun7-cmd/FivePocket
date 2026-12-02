@@ -86,6 +86,19 @@ void* turnipOpenChosen(const std::string& files){
     in.pref=turnip_choice::parsePref(pref.empty()?nullptr:pref.c_str());
     in.bundledPresent=!bundledDir.empty() && ::access((bundledDir+"libvulkan_freedreno.so").c_str(),R_OK)==0;
     in.customPresent=::access((customDir+"libvulkan_freedreno.so").c_str(),R_OK)==0;
+    // Clear stale bundled-driver failure markers when the APK's bundled Turnip driver changes.
+    if(in.bundledPresent){
+        struct stat st{};
+        if(::stat((bundledDir+"libvulkan_freedreno.so").c_str(),&st)==0){
+            char sig[64];std::snprintf(sig,sizeof sig,"%lld:%lld\n",static_cast<long long>(st.st_size),static_cast<long long>(st.st_mtime));
+            const std::string sigFile=turnipDir+"bundled-sig.txt";
+            if(readSmall(sigFile)!=sig){
+                ::mkdir(turnipDir.c_str(),0700);writeSmall(sigFile,sig);
+                if(turnip_choice::parseSource(readSmall(turnipDir+"failed.txt").c_str())==turnip_choice::Source::Bundled)::unlink((turnipDir+"failed.txt").c_str());
+                if(turnip_choice::parseSource(readSmall(turnipDir+"start-pending.txt").c_str())==turnip_choice::Source::Bundled)::unlink((turnipDir+"start-pending.txt").c_str());
+            }
+        }
+    }
     // The guard: a marker left by the last start means it never got past its first seconds.
     const std::string pending=turnipDir+"start-pending.txt";
     const std::string left=readSmall(pending);
@@ -117,7 +130,7 @@ void* turnipOpenChosen(const std::string& files){
     if(!open){__android_log_print(ANDROID_LOG_WARN,"RecompPrivateTrace","TURNIP_OPEN result=no-open-entry");return nullptr;}
     if(writeSmall(pending,turnip_choice::word(choice.source))){
         turnipPending=pending;
-        try{std::thread([]{std::this_thread::sleep_for(std::chrono::seconds(45));turnipStarted();}).detach();}catch(...){}
+        try{std::thread([]{std::this_thread::sleep_for(std::chrono::seconds(10));turnipStarted();}).detach();}catch(...){}
     }
     return open(files.c_str(),(choice.source==turnip_choice::Source::Custom?customDir:bundledDir).c_str());
 }
