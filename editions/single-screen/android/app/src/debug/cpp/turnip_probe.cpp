@@ -15,3 +15,7 @@ extern "C" __attribute__((visibility("default"))) void* recomp_turnip_open_v1(co
 extern "C" __attribute__((visibility("default"))) void* recomp_turnip_open_v2(const char* files, const char* driverDir) {
     return files ? turnip_probe::open(files, driverDir ? driverDir : "") : nullptr;
 }
+// Fork (2026-12-02): also selects the bundled library filename (libvulkan_freedreno.so vs libvulkan_freedreno_auto.so).
+extern "C" __attribute__((visibility("default"))) void* recomp_turnip_open_v3(const char* files, const char* driverDir, const char* driverName) {
+    return files ? turnip_probe::open(files, driverDir ? driverDir : "", driverName ? driverName : "") : nullptr;
+}

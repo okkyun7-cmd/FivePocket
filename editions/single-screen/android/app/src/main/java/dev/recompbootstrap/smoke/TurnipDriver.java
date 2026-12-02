@@ -40,9 +40,9 @@ final class TurnipDriver {
     /** GpuCheck's probe line, kept for the loader's Adreno 722 test (the system driver's device id and name). */
     static final String GPU_PROBE = DIR + "/gpu-probe.txt";
 
-    static final int AUTO = 0, SYSTEM = 1, BUNDLED = 2, CUSTOM = 3;
-    static final String[] IDS = {"auto", "system", "bundled", "custom"};
-    static final String[] LABELS = {"Automatic (default)", "System (Qualcomm)", "Built-in Turnip", "Your Turnip driver"};
+    static final int AUTO = 0, SYSTEM = 1, BUNDLED = 2, BUNDLED_AUTO = 3, CUSTOM = 4;
+    static final String[] IDS = {"auto", "system", "bundled", "bundled-auto", "custom"};
+    static final String[] LABELS = {"Automatic (default)", "System (Qualcomm)", "Built-in Turnip (mixed)", "Built-in Turnip (auto)", "Your Turnip driver"};
 
     // ------------------------------------------------------- Turnip rendering (Settings > Performance, the row after Graphics driver)
     /** One word read by the loader before it opens a Turnip driver (debug/cpp/turnip_probe.h applyEnvironment); default = no file. */
@@ -136,7 +136,8 @@ final class TurnipDriver {
 
     static final String HINT_AUTO = "Turnip on the Retroid Pocket Duo (Adreno 722) when a driver is there, else the system driver.";
     static final String HINT_SYSTEM = "The phone's own Qualcomm driver.";
-    static final String HINT_BUNDLED = "The Turnip driver inside this app. Applies at the next start.";
+    static final String HINT_BUNDLED = "Built-in Turnip Duo -mixed (tile-cap GMEM/sysmem). Applies at the next start.";
+    static final String HINT_BUNDLED_AUTO = "Built-in Turnip Duo -auto (ARMSX2 bandwidth + replay-cost autotuner). Applies at the next start.";
     static final String HINT_CUSTOM = "The driver you imported with A on this row. Applies at the next start.";
     static final String TEXT_IMPORTING = "Importing the driver…";
     static final String TEXT_GAME_RUNNING = "Stop the game first: it uses the graphics driver while it runs.";
@@ -160,6 +161,7 @@ final class TurnipDriver {
         switch (value) {
             case SYSTEM: return HINT_SYSTEM;
             case BUNDLED: return HINT_BUNDLED;
+            case BUNDLED_AUTO: return HINT_BUNDLED_AUTO;
             case CUSTOM: return HINT_CUSTOM;
             default: return HINT_AUTO;
         }
@@ -186,7 +188,13 @@ final class TurnipDriver {
         byte[] last = read(new File(filesDir, LAST), 256);
         if (last != null) {
             String[] w = new String(last, StandardCharsets.US_ASCII).trim().split("\\s+");
-            if (w[0].equals("turnip")) out.append("Last start: ").append(w.length > 1 && w[1].equals("custom") ? "your Turnip" : "built-in Turnip").append('.');
+            if (w[0].equals("turnip")) {
+                String src = w.length > 1 ? w[1] : "";
+                String label = src.equals("custom") ? "your Turnip"
+                        : src.equals("bundled-auto") ? "built-in Turnip (auto)"
+                        : "built-in Turnip (mixed)";
+                out.append("Last start: ").append(label).append('.');
+            }
             else if (w[0].equals("system")) {
                 String why = w.length > 2 ? w[2] : "";
                 if (why.equals("game-code-has-no-driver-hook")) return "Last start: system driver. This game code cannot switch drivers: build it with the 1.3.0 builder.";

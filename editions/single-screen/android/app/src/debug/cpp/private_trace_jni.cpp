@@ -85,18 +85,23 @@ void* turnipOpenChosen(const std::string& files){
     const std::string pref=readSmall(files+"/settings/gpu-driver.txt");
     in.pref=turnip_choice::parsePref(pref.empty()?nullptr:pref.c_str());
     in.bundledPresent=!bundledDir.empty() && ::access((bundledDir+"libvulkan_freedreno.so").c_str(),R_OK)==0;
+    in.bundledAutoPresent=!bundledDir.empty() && ::access((bundledDir+"libvulkan_freedreno_auto.so").c_str(),R_OK)==0;
     in.customPresent=::access((customDir+"libvulkan_freedreno.so").c_str(),R_OK)==0;
-    // Clear stale bundled-driver failure markers when the APK's bundled Turnip driver changes.
-    if(in.bundledPresent){
-        struct stat st{};
-        if(::stat((bundledDir+"libvulkan_freedreno.so").c_str(),&st)==0){
-            char sig[64];std::snprintf(sig,sizeof sig,"%lld:%lld\n",static_cast<long long>(st.st_size),static_cast<long long>(st.st_mtime));
-            const std::string sigFile=turnipDir+"bundled-sig.txt";
-            if(readSmall(sigFile)!=sig){
-                ::mkdir(turnipDir.c_str(),0700);writeSmall(sigFile,sig);
-                if(turnip_choice::parseSource(readSmall(turnipDir+"failed.txt").c_str())==turnip_choice::Source::Bundled)::unlink((turnipDir+"failed.txt").c_str());
-                if(turnip_choice::parseSource(readSmall(turnipDir+"start-pending.txt").c_str())==turnip_choice::Source::Bundled)::unlink((turnipDir+"start-pending.txt").c_str());
-            }
+    // Clear stale bundled-driver failure markers when the APK's bundled Turnip drivers change.
+    if(in.bundledPresent || in.bundledAutoPresent){
+        struct stat st1{}, st2{};
+        const bool ok1=in.bundledPresent && ::stat((bundledDir+"libvulkan_freedreno.so").c_str(),&st1)==0;
+        const bool ok2=in.bundledAutoPresent && ::stat((bundledDir+"libvulkan_freedreno_auto.so").c_str(),&st2)==0;
+        char sig[128];std::snprintf(sig,sizeof sig,"%lld:%lld;%lld:%lld\n",
+            ok1?static_cast<long long>(st1.st_size):0LL, ok1?static_cast<long long>(st1.st_mtime):0LL,
+            ok2?static_cast<long long>(st2.st_size):0LL, ok2?static_cast<long long>(st2.st_mtime):0LL);
+        const std::string sigFile=turnipDir+"bundled-sig.txt";
+        if(readSmall(sigFile)!=sig){
+            ::mkdir(turnipDir.c_str(),0700);writeSmall(sigFile,sig);
+            const auto fs=turnip_choice::parseSource(readSmall(turnipDir+"failed.txt").c_str());
+            if(fs==turnip_choice::Source::Bundled || fs==turnip_choice::Source::BundledAuto)::unlink((turnipDir+"failed.txt").c_str());
+            const auto ps=turnip_choice::parseSource(readSmall(turnipDir+"start-pending.txt").c_str());
+            if(ps==turnip_choice::Source::Bundled || ps==turnip_choice::Source::BundledAuto)::unlink((turnipDir+"start-pending.txt").c_str());
         }
     }
     // The guard: a marker left by the last start means it never got past its first seconds.
@@ -126,13 +131,16 @@ void* turnipOpenChosen(const std::string& files){
     void* probe=dlopen("libturnip_probe.so",RTLD_NOW|RTLD_LOCAL);
     if(!probe){const char* why=dlerror();
         __android_log_print(ANDROID_LOG_WARN,"RecompPrivateTrace","TURNIP_OPEN result=no-probe-library %s",why?why:"-");return nullptr;}
-    const auto open=reinterpret_cast<void*(*)(const char*,const char*)>(dlsym(probe,"recomp_turnip_open_v2"));
-    if(!open){__android_log_print(ANDROID_LOG_WARN,"RecompPrivateTrace","TURNIP_OPEN result=no-open-entry");return nullptr;}
+    const auto open3=reinterpret_cast<void*(*)(const char*,const char*,const char*)>(dlsym(probe,"recomp_turnip_open_v3"));
+    const auto open2=reinterpret_cast<void*(*)(const char*,const char*)>(dlsym(probe,"recomp_turnip_open_v2"));
+    if(!open3 && !open2){__android_log_print(ANDROID_LOG_WARN,"RecompPrivateTrace","TURNIP_OPEN result=no-open-entry");return nullptr;}
     if(writeSmall(pending,turnip_choice::word(choice.source))){
         turnipPending=pending;
         try{std::thread([]{std::this_thread::sleep_for(std::chrono::seconds(10));turnipStarted();}).detach();}catch(...){}
     }
-    return open(files.c_str(),(choice.source==turnip_choice::Source::Custom?customDir:bundledDir).c_str());
+    const std::string& dir=(choice.source==turnip_choice::Source::Custom)?customDir:bundledDir;
+    const char* libName=(choice.source==turnip_choice::Source::BundledAuto)?"libvulkan_freedreno_auto.so":"libvulkan_freedreno.so";
+    return open3 ? open3(files.c_str(),dir.c_str(),libName) : open2(files.c_str(),dir.c_str());
 }
 void turnipHandOff(void* library,void* handle){
     if(!handle){ // chosen but not opened (no driver file, the probe library refused): the system driver runs

@@ -249,30 +249,31 @@ inline void applyEnvironment(const std::string& files){
 // only with files/private-trace/diag-turnip-probe as well. The handle is then handed to the game library (private_trace_jni.cpp).
 // Fork (2026-11-30): driverDir names the folder of the chosen libvulkan_freedreno.so (ending in '/'): nativeLibraryDir for the
 // bundled driver, files/turnip/custom/ for the player's own (turnip_choice.h). Empty: the bundled one, else files/turnip/ (as before).
-inline void* open(const std::string& files,std::string driverDir){
+inline void* open(const std::string& files,std::string driverDir,std::string driverName="libvulkan_freedreno.so"){
     const double t0=nowMs();
     const std::string hooks=ownLibraryDir();
+    if(driverName.empty())driverName="libvulkan_freedreno.so";
     if(driverDir.empty()){
-        const bool packaged=!hooks.empty() && ::access((hooks+"libvulkan_freedreno.so").c_str(),R_OK)==0;
+        const bool packaged=!hooks.empty() && ::access((hooks+driverName).c_str(),R_OK)==0;
         driverDir=packaged?hooks:files+"/turnip/";
     }
     if(driverDir.back()!='/')driverDir+='/'; // adrenotools concatenates dir + name
-    const bool present=::access((driverDir+"libvulkan_freedreno.so").c_str(),R_OK)==0;
-    TURNIP_LOG("TURNIP_PRE adreno_mapped=%d vulkan_mapped=%d hooks=%s driver=%slibvulkan_freedreno.so driver_present=%d",
-        int(mapped("vulkan.adreno.so")),int(mapped("libvulkan.so")),hooks.empty()?"-":hooks.c_str(),driverDir.c_str(),int(present));
+    const bool present=::access((driverDir+driverName).c_str(),R_OK)==0;
+    TURNIP_LOG("TURNIP_PRE adreno_mapped=%d vulkan_mapped=%d hooks=%s driver=%s%s driver_present=%d",
+        int(mapped("vulkan.adreno.so")),int(mapped("libvulkan.so")),hooks.empty()?"-":hooks.c_str(),driverDir.c_str(),driverName.c_str(),int(present));
     if(hooks.empty() || hooks.find("!/")!=std::string::npos){TURNIP_LOG("TURNIP_OPEN result=no-hook-dir");return nullptr;}
     if(!present){TURNIP_LOG("TURNIP_OPEN result=no-driver-file");return nullptr;}
     applyEnvironment(files);
     void* handle=nullptr;
     try{
         void* vk=adrenotools_open_libvulkan(RTLD_NOW|RTLD_LOCAL,ADRENOTOOLS_DRIVER_CUSTOM,nullptr,hooks.c_str(),driverDir.c_str(),
-            "libvulkan_freedreno.so",nullptr,nullptr);
+            driverName.c_str(),nullptr,nullptr);
         TURNIP_LOG("TURNIP_OPEN result=%s ms=%.1f",vk?"handle":"null",nowMs()-t0);
         if(vk && ::access((files+"/private-trace/diag-turnip-probe").c_str(),F_OK)==0)probe(vk); // the handle is kept (never dlclosed)
         handle=vk;
     }catch(...){TURNIP_LOG("TURNIP_PROBE error=exception");handle=nullptr;}
     TURNIP_LOG("TURNIP_DONE ms=%.1f adreno_mapped_after=%d turnip_mapped_after=%d",nowMs()-t0,int(mapped("vulkan.adreno.so")),
-        int(mapped("libvulkan_freedreno.so")));
+        int(mapped(driverName.c_str())));
     return handle;
 }
 inline void* runIfAsked(const std::string& files){return open(files,std::string{});}
