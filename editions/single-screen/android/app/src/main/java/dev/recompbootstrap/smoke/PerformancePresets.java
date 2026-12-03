@@ -35,7 +35,7 @@ final class PerformancePresets {
     // (one line with the names of unavailable presets after it: at most 55 characters each)
     static final String[] NOTES = {
             "Your own cap, render size, scaler and frame generation.",
-            "30 fps cap (original console cap), 100 % render, Snapdragon GSR 1.",
+            "30 fps cap (console cap), 100 % render, GSR 1.",
             "Automatic cap, 100 % render, FSR 1.",
             "60 fps cap, 100 % render, FSR 1: the default."};
     static final String TEXT_WORLD_KEPT = "World rows are not changed by a preset.";
