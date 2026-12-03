@@ -1,1 +1,1 @@
-https://github.com/okkyun7-cmd/turnip-adreno722-duo/releases/download/7.31/Turnip-Duo-v7.31-auto.zip
+https://github.com/okkyun7-cmd/turnip-adreno722-duo/releases/download/7.32/Turnip-Duo-v7.32-auto.zip
