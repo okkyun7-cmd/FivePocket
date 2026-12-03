@@ -61,8 +61,26 @@ final class DuoProfile {
      * log. Never throws. Needs the game code in place (SettingsStore saves nothing before it); a start before that tries again.
      */
     static String applyDefaults(File filesDir, boolean duo, Capabilities capabilities, SettingsStore.GameRunning running) {
-        // Fork: keep the original Max (60 fps) preset on Retroid Pocket Duo instead of forcing Battery (30 fps).
-        return "kept default preset";
+        try {
+            if (!duo) return "not a duo";
+            File record = new File(filesDir, RECORD);
+            if (record.exists()) return "done before";
+            if (new File(filesDir, RuntimeMapping.SETTINGS_JSON).exists()) {
+                writeRecord(record, "kept player settings");
+                return "kept player settings";
+            }
+            if (!new File(filesDir, "private-trace").isDirectory() || capabilities == null) return "waiting for the game code";
+            if (PerformancePresets.reason(capabilities, PerformancePresets.BATTERY) != null) return "battery preset not in this build";
+            if (running.check()) return "not now: the game is running";
+            SettingsStore store = new SettingsStore(filesDir, running);
+            Settings settings = store.load(capabilities).settings.with(SettingsSchema.PERFORMANCE_PRESET, PerformancePresets.BATTERY);
+            SettingsStore.SaveResult saved = store.save(settings, capabilities);
+            if (!saved.ok) return "not saved: " + (saved.refusedGameRunning ? "the game is running" : saved.error);
+            writeRecord(record, "battery");
+            return "battery preset saved";
+        } catch (IOException | RuntimeException e) {
+            return "not saved: " + e.getClass().getSimpleName();
+        }
     }
 
     /**
@@ -73,9 +91,8 @@ final class DuoProfile {
         try {
             if (!isDuo(filesDir)) return;
             if (!new File(filesDir, RECORD).exists()) {
-                // (the preset stays the player's; only the record is written, once, so later starts skip this without a scan)
-                writeRecord(new File(filesDir, RECORD), "kept default preset");
-                android.util.Log.i(ShipLog.TAG, "DUO_DEFAULTS kept default preset");
+                String outcome = applyDefaults(filesDir, true, CapabilityScanner.load(filesDir, SettingsScreen.inputOptionInApp()), running);
+                android.util.Log.i(ShipLog.TAG, "DUO_DEFAULTS " + outcome);
             }
             if (!new File(filesDir, CPU_SWITCHES_RECORD).exists()) {
                 // One-time seed on Duo so existing installs also get diag-dp-jobs-big and diag-lat-worker-boost enabled;

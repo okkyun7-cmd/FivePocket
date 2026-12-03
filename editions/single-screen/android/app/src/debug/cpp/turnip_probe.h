@@ -178,25 +178,21 @@ inline void probe(void* vk){
 // precompiler; disable Mesa's redundant on-disk shader cache by default (matching the upstream APK) to avoid double cache I/O stutter.
 inline void applyEnvironment(const std::string& files){
     ::setenv("MESA_SHADER_CACHE_DISABLE","true",0);
-    // Fork (Retroid Pocket Duo): request high KGSL GPU queue priority so system UI / background GPU work
-    // does not preempt game frames; Turnip falls back gracefully if the kernel declines it.
-    std::string tuDebug="hiprio";
     // Fork: Settings > Performance > Turnip rendering (TurnipDriver.RENDER_FILE): how Turnip draws a render pass. Its one word:
     //   bandwidth  TU_AUTOTUNE_ALGO=bandwidth (tiled in on-chip GMEM when that moves less memory; upstream Mesa's default)
     //   gmem       TU_DEBUG=gmem   (always tiled)        sysmem  TU_DEBUG=sysmem (always straight to memory)
-    //   (no file)  the driver's own default (turnip-adreno722-duo: TU_AUTOTUNE_ALGO's default prefer_sysmem)
+    //   (no file)  the driver's own default (turnip-adreno722-duo: -mixed and -auto use bandwidth autotune)
     // turnip-env.txt below still wins for a name it sets.
     if(FILE* r=std::fopen((files+"/settings/turnip-render.txt").c_str(),"re")){
         char word[32]={};if(std::fgets(word,sizeof word,r)){
             for(char* c=word;*c;++c)if(*c=='\n' || *c=='\r' || *c==' '){*c=0;break;}
             if(!std::strcmp(word,"bandwidth"))::setenv("TU_AUTOTUNE_ALGO","bandwidth",1);
-            else if(!std::strcmp(word,"gmem"))tuDebug="gmem,hiprio";
-            else if(!std::strcmp(word,"sysmem"))tuDebug="sysmem,hiprio";
+            else if(!std::strcmp(word,"gmem"))::setenv("TU_DEBUG","gmem",1);
+            else if(!std::strcmp(word,"sysmem"))::setenv("TU_DEBUG","sysmem",1);
             TURNIP_LOG("TURNIP_RENDER %s",word[0]?word:"-");
         }
         std::fclose(r);
     }
-    ::setenv("TU_DEBUG",tuDebug.c_str(),1);
     // Fork: Settings > Performance > Turnip LRZ keep (-mixed) (TurnipDriver.LRZ_FILE): "on" -> TU_Z_MIXED_LRZ=1.
     if(FILE* r=std::fopen((files+"/settings/turnip-lrz.txt").c_str(),"re")){
         char word[32]={};if(std::fgets(word,sizeof word,r)){
