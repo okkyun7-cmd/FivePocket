@@ -57,14 +57,6 @@ jobs:
               ARGS="$ARGS -PturnipDriverAuto=$RUNNER_TEMP/turnip-auto.zip"
             fi
           fi
-          if [ -f editions/single-screen/turnip-driver-mario-url.txt ]; then
-            MARIO_URL=$(head -n1 editions/single-screen/turnip-driver-mario-url.txt | tr -d '\r ')
-            if [ -n "$MARIO_URL" ]; then
-              curl -fL --retry 3 -o "$RUNNER_TEMP/turnip-mario.zip" "$MARIO_URL"
-              unzip -l "$RUNNER_TEMP/turnip-mario.zip"
-              ARGS="$ARGS -PturnipDriverMario=$RUNNER_TEMP/turnip-mario.zip"
-            fi
-          fi
           echo "arg=$ARGS" >> "$GITHUB_OUTPUT"
       - name: Build (public)
         working-directory: editions/single-screen/android

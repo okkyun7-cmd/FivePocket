@@ -27,14 +27,14 @@
 
 namespace turnip_choice {
 
-enum class Pref { Auto, System, Bundled, BundledAuto, BundledMario, Custom };
-enum class Source { None, Bundled, BundledAuto, BundledMario, Custom };
+enum class Pref { Auto, System, Bundled, BundledAuto, Custom };
+enum class Source { None, Bundled, BundledAuto, Custom };
 
 struct Choice {
     bool turnip;
     Source source;        // which file is opened when turnip is true
-    const char* reason;   // off-switch | on-switch | failed-last-start | setting-system | setting-bundled | setting-bundled-auto |
-                          // setting-bundled-mario | setting-custom | bundled-missing | custom-missing | auto-a722 | auto-a730 | other-gpu
+    const char* reason;   // off-switch | on-switch | failed-last-start | setting-system | setting-bundled | setting-bundled-auto | setting-custom |
+                          // bundled-missing | custom-missing | auto-a722 | auto-a730 | other-gpu
 };
 
 // The Qualcomm driver's VkPhysicalDeviceProperties::deviceID on the Duo is the GPU chip id (turnip-adreno722-duo README).
@@ -43,7 +43,6 @@ constexpr std::uint32_t Adreno722ChipId = 0x43020100u;
 inline const char* word(Source s) {
     return s == Source::Bundled ? "bundled"
          : s == Source::BundledAuto ? "bundled-auto"
-         : s == Source::BundledMario ? "bundled-mario"
          : s == Source::Custom ? "custom" : "none";
 }
 
@@ -57,7 +56,6 @@ inline Pref parsePref(const char* text) {
     };
     if (is("system")) return Pref::System;
     if (is("bundled-auto")) return Pref::BundledAuto;
-    if (is("bundled-mario")) return Pref::BundledMario;
     if (is("bundled")) return Pref::Bundled;
     if (is("custom")) return Pref::Custom;
     return Pref::Auto;
@@ -67,7 +65,6 @@ inline Pref parsePref(const char* text) {
 inline Source parseSource(const char* text) {
     if (!text) return Source::None;
     if (std::strncmp(text, "bundled-auto", 12) == 0) return Source::BundledAuto;
-    if (std::strncmp(text, "bundled-mario", 13) == 0) return Source::BundledMario;
     if (std::strncmp(text, "bundled", 7) == 0) return Source::Bundled;
     if (std::strncmp(text, "custom", 6) == 0) return Source::Custom;
     return Source::None;
@@ -103,7 +100,7 @@ inline bool adreno722(std::uint32_t deviceId, const char* gpuName, const char* k
 struct Inputs {
     bool offSwitch = false, onSwitch = false;
     Pref pref = Pref::Auto;
-    bool bundledPresent = false, bundledAutoPresent = false, bundledMarioPresent = false, customPresent = false;
+    bool bundledPresent = false, bundledAutoPresent = false, customPresent = false;
     Source failedLast = Source::None;   // the source of a start that never got past its first seconds
     bool a722 = false, a730 = false;    // the GPU, as adreno722() / adreno730() answered
 };
@@ -116,10 +113,8 @@ inline Choice decide(const Inputs& in) {
     if (in.onSwitch) {
         want = (in.pref == Pref::Custom && in.customPresent) ? Source::Custom
              : (in.pref == Pref::Bundled && in.bundledPresent) ? Source::Bundled
-             : (in.pref == Pref::BundledMario && in.bundledMarioPresent) ? Source::BundledMario
              : in.bundledAutoPresent ? Source::BundledAuto
              : in.bundledPresent ? Source::Bundled
-             : in.bundledMarioPresent ? Source::BundledMario
              : in.customPresent ? Source::Custom : Source::None;
         reason = "on-switch";
         if (want == Source::None) return {false, Source::None, "bundled-missing"};
@@ -132,9 +127,6 @@ inline Choice decide(const Inputs& in) {
             case Pref::BundledAuto:
                 if (!in.bundledAutoPresent) return {false, Source::None, "bundled-missing"};
                 want = Source::BundledAuto; reason = "setting-bundled-auto"; break;
-            case Pref::BundledMario:
-                if (!in.bundledMarioPresent) return {false, Source::None, "bundled-missing"};
-                want = Source::BundledMario; reason = "setting-bundled-mario"; break;
             case Pref::Custom:
                 if (!in.customPresent) return {false, Source::None, "custom-missing"};
                 want = Source::Custom; reason = "setting-custom"; break;
@@ -144,8 +136,7 @@ inline Choice decide(const Inputs& in) {
                 else return {false, Source::None, "other-gpu"};
                 want = in.customPresent ? Source::Custom
                      : in.bundledAutoPresent ? Source::BundledAuto
-                     : in.bundledPresent ? Source::Bundled
-                     : in.bundledMarioPresent ? Source::BundledMario : Source::None;
+                     : in.bundledPresent ? Source::Bundled : Source::None;
                 if (want == Source::None) return {false, Source::None, "bundled-missing"};
                 break;
         }

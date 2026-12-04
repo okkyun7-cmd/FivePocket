@@ -86,28 +86,22 @@ void* turnipOpenChosen(const std::string& files){
     in.pref=turnip_choice::parsePref(pref.empty()?nullptr:pref.c_str());
     in.bundledPresent=!bundledDir.empty() && ::access((bundledDir+"libvulkan_freedreno.so").c_str(),R_OK)==0;
     in.bundledAutoPresent=!bundledDir.empty() && ::access((bundledDir+"libvulkan_freedreno_auto.so").c_str(),R_OK)==0;
-    in.bundledMarioPresent=!bundledDir.empty() && ::access((bundledDir+"libvulkan_freedreno_mario.so").c_str(),R_OK)==0;
     in.customPresent=::access((customDir+"libvulkan_freedreno.so").c_str(),R_OK)==0;
     // Clear stale bundled-driver failure markers when the APK's bundled Turnip drivers change.
-    if(in.bundledPresent || in.bundledAutoPresent || in.bundledMarioPresent){
-        struct stat st1{}, st2{}, st3{};
+    if(in.bundledPresent || in.bundledAutoPresent){
+        struct stat st1{}, st2{};
         const bool ok1=in.bundledPresent && ::stat((bundledDir+"libvulkan_freedreno.so").c_str(),&st1)==0;
         const bool ok2=in.bundledAutoPresent && ::stat((bundledDir+"libvulkan_freedreno_auto.so").c_str(),&st2)==0;
-        const bool ok3=in.bundledMarioPresent && ::stat((bundledDir+"libvulkan_freedreno_mario.so").c_str(),&st3)==0;
-        char sig[192];std::snprintf(sig,sizeof sig,"%lld:%lld;%lld:%lld;%lld:%lld\n",
+        char sig[128];std::snprintf(sig,sizeof sig,"%lld:%lld;%lld:%lld\n",
             ok1?static_cast<long long>(st1.st_size):0LL, ok1?static_cast<long long>(st1.st_mtime):0LL,
-            ok2?static_cast<long long>(st2.st_size):0LL, ok2?static_cast<long long>(st2.st_mtime):0LL,
-            ok3?static_cast<long long>(st3.st_size):0LL, ok3?static_cast<long long>(st3.st_mtime):0LL);
+            ok2?static_cast<long long>(st2.st_size):0LL, ok2?static_cast<long long>(st2.st_mtime):0LL);
         const std::string sigFile=turnipDir+"bundled-sig.txt";
         if(readSmall(sigFile)!=sig){
             ::mkdir(turnipDir.c_str(),0700);writeSmall(sigFile,sig);
-            const auto isBundled=[](turnip_choice::Source s){
-                return s==turnip_choice::Source::Bundled || s==turnip_choice::Source::BundledAuto || s==turnip_choice::Source::BundledMario;
-            };
             const auto fs=turnip_choice::parseSource(readSmall(turnipDir+"failed.txt").c_str());
-            if(isBundled(fs))::unlink((turnipDir+"failed.txt").c_str());
+            if(fs==turnip_choice::Source::Bundled || fs==turnip_choice::Source::BundledAuto)::unlink((turnipDir+"failed.txt").c_str());
             const auto ps=turnip_choice::parseSource(readSmall(turnipDir+"start-pending.txt").c_str());
-            if(isBundled(ps))::unlink((turnipDir+"start-pending.txt").c_str());
+            if(ps==turnip_choice::Source::Bundled || ps==turnip_choice::Source::BundledAuto)::unlink((turnipDir+"start-pending.txt").c_str());
         }
     }
     // The guard: a marker left by the last start means it never got past its first seconds.
@@ -145,9 +139,7 @@ void* turnipOpenChosen(const std::string& files){
         try{std::thread([]{std::this_thread::sleep_for(std::chrono::seconds(10));turnipStarted();}).detach();}catch(...){}
     }
     const std::string& dir=(choice.source==turnip_choice::Source::Custom)?customDir:bundledDir;
-    const char* libName=(choice.source==turnip_choice::Source::BundledAuto)?"libvulkan_freedreno_auto.so"
-        :(choice.source==turnip_choice::Source::BundledMario)?"libvulkan_freedreno_mario.so"
-        :"libvulkan_freedreno.so";
+    const char* libName=(choice.source==turnip_choice::Source::BundledAuto)?"libvulkan_freedreno_auto.so":"libvulkan_freedreno.so";
     return open3 ? open3(files.c_str(),dir.c_str(),libName) : open2(files.c_str(),dir.c_str());
 }
 void turnipHandOff(void* library,void* handle){

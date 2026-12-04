@@ -40,9 +40,9 @@ final class TurnipDriver {
     /** GpuCheck's probe line, kept for the loader's Adreno 722 test (the system driver's device id and name). */
     static final String GPU_PROBE = DIR + "/gpu-probe.txt";
 
-    static final int AUTO = 0, SYSTEM = 1, BUNDLED_AUTO = 2, BUNDLED = 3, BUNDLED_MARIO = 4, CUSTOM = 5;
-    static final String[] IDS = {"auto", "system", "bundled-auto", "bundled", "bundled-mario", "custom"};
-    static final String[] LABELS = {"Automatic (default)", "System (Qualcomm)", "Built-in Turnip (auto)", "Built-in Turnip (mixed)", "Built-in Turnip (mario)", "Your Turnip driver"};
+    static final int AUTO = 0, SYSTEM = 1, BUNDLED_AUTO = 2, BUNDLED = 3, CUSTOM = 4;
+    static final String[] IDS = {"auto", "system", "bundled-auto", "bundled", "custom"};
+    static final String[] LABELS = {"Automatic (default)", "System (Qualcomm)", "Built-in Turnip (auto)", "Built-in Turnip (mixed)", "Your Turnip driver"};
 
     // ------------------------------------------------------- Turnip rendering (Settings > Performance, the row after Graphics driver)
     /** One word read by the loader before it opens a Turnip driver (debug/cpp/turnip_probe.h applyEnvironment); default = no file. */
@@ -138,7 +138,6 @@ final class TurnipDriver {
     static final String HINT_SYSTEM = "The phone's own Qualcomm driver.";
     static final String HINT_BUNDLED_AUTO = "Built-in Turnip Duo -auto (ARMSX2 bandwidth + replay-cost autotuner). Applies at the next start.";
     static final String HINT_BUNDLED = "Built-in Turnip Duo -mixed (tile-cap GMEM/sysmem). Applies at the next start.";
-    static final String HINT_BUNDLED_MARIO = "Built-in Turnip Duo -mario (speculation fix, TU_Z_SPECULATE=2). Applies at the next start.";
     static final String HINT_CUSTOM = "The driver you imported with A on this row. Applies at the next start.";
     static final String TEXT_IMPORTING = "Importing the driver…";
     static final String TEXT_GAME_RUNNING = "Stop the game first: it uses the graphics driver while it runs.";
@@ -163,7 +162,6 @@ final class TurnipDriver {
             case SYSTEM: return HINT_SYSTEM;
             case BUNDLED_AUTO: return HINT_BUNDLED_AUTO;
             case BUNDLED: return HINT_BUNDLED;
-            case BUNDLED_MARIO: return HINT_BUNDLED_MARIO;
             case CUSTOM: return HINT_CUSTOM;
             default: return HINT_AUTO;
         }
@@ -194,7 +192,6 @@ final class TurnipDriver {
                 String src = w.length > 1 ? w[1] : "";
                 String label = src.equals("custom") ? "your Turnip"
                         : src.equals("bundled-auto") ? "built-in Turnip (auto)"
-                        : src.equals("bundled-mario") ? "built-in Turnip (mario)"
                         : "built-in Turnip (mixed)";
                 out.append("Last start: ").append(label).append('.');
             }
