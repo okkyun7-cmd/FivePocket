@@ -21,11 +21,13 @@ val turnipPublic: Boolean = providers.gradleProperty("turnipPublic").map { it !=
 //   -PturnipAuto=a722|a730|a722,a730|none   the GPUs "Automatic" picks Turnip on (default a722, the Retroid Pocket Duo's Adreno 722).
 val turnipDriverPath: String? = providers.gradleProperty("turnipDriver").orNull
 val turnipDriverAutoPath: String? = providers.gradleProperty("turnipDriverAuto").orNull
+val turnipDriverMarioPath: String? = providers.gradleProperty("turnipDriverMario").orNull
 val turnipDriverSha256: String? = providers.gradleProperty("turnipDriverSha256").orNull?.lowercase()
 val turnipAuto: String = providers.gradleProperty("turnipAuto").getOrElse("a722")
 val turnipDriverSource: File? = turnipDriverPath?.let { File(it) }
     ?: file("src/turnip/jniLibs/arm64-v8a/libvulkan_freedreno.so").takeIf { it.isFile }
 val turnipDriverAutoSource: File? = turnipDriverAutoPath?.let { File(it) }
+val turnipDriverMarioSource: File? = turnipDriverMarioPath?.let { File(it) }
 val turnipGenerated: File = layout.buildDirectory.dir("generated/turnip/jniLibs").get().asFile
 
 android {
@@ -152,6 +154,7 @@ android {
         jniLibs {
             keepDebugSymbols += "**/libvulkan_freedreno.so"
             keepDebugSymbols += "**/libvulkan_freedreno_auto.so"
+            keepDebugSymbols += "**/libvulkan_freedreno_mario.so"
         }
     }
 
@@ -292,11 +295,26 @@ val prepareTurnipDriver = tasks.register<Sync>("prepareTurnipDriver") {
             from(autoSource) { rename { "libvulkan_freedreno_auto.so" } }
         }
     }
+    val marioSource = turnipDriverMarioSource
+    if (marioSource != null) {
+        if (!marioSource.isFile) throw GradleException("-PturnipDriverMario: no file at " + marioSource)
+        if (marioSource.name.endsWith(".zip", ignoreCase = true)) {
+            from(zipTree(marioSource)) {
+                include("**/*.so")
+                eachFile { path = "libvulkan_freedreno_mario.so" }
+                includeEmptyDirs = false
+            }
+        } else {
+            from(marioSource) { rename { "libvulkan_freedreno_mario.so" } }
+        }
+    }
     doLast {
         val so = File(turnipGenerated, "arm64-v8a/libvulkan_freedreno.so")
         val soAuto = File(turnipGenerated, "arm64-v8a/libvulkan_freedreno_auto.so")
+        val soMario = File(turnipGenerated, "arm64-v8a/libvulkan_freedreno_mario.so")
         logger.lifecycle("Built-in Turnip driver (mixed): " + if (so.isFile) "${source} (${so.length()} bytes)" else "none")
         logger.lifecycle("Built-in Turnip driver (auto): " + if (soAuto.isFile) "${autoSource} (${soAuto.length()} bytes)" else "none")
+        logger.lifecycle("Built-in Turnip driver (mario): " + if (soMario.isFile) "${marioSource} (${soMario.length()} bytes)" else "none")
     }
 }
 tasks.named("preBuild") { dependsOn(prepareTurnipDriver) }
