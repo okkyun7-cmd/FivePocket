@@ -10,7 +10,7 @@ import java.nio.charset.StandardCharsets;
  *
  *  1. First-run settings (applyDefaults): the Adreno 722 is a much smaller GPU than the Adreno 730 the project measured at about
  *     25 fps, so the 60 fps cap (Max, the default preset) cannot hold. On a Duo whose player has never saved settings, the app saves
- *     the Battery preset once: the game's original 30 fps cap with even pacing (diag-pace-30), 100 % render size, Snapdragon GSR 1. Recorded in
+ *     the Battery preset once: the game's original 30 fps cap with even pacing (diag-pace-30), 88 % render size, Snapdragon GSR 1. Recorded in
  *     settings/duo-defaults.txt, so it happens once; the player's later choices always stand.
  * The display refresh is left to the game: its standing switch diag-fr-120 asks Android for 120 Hz (direct_present.h,
  * fr_vote.h) and the presenter plans its pacing on that grid; 30, 40 and 24 fps all divide 120 evenly.
