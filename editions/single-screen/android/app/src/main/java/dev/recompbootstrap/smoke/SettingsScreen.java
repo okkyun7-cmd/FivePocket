@@ -338,7 +338,11 @@ final class SettingsScreen {
             @Override public void run() {
                 try (java.io.InputStream in = resolver.openInputStream(uri)) {
                     if (in == null) throw new IOException("the file could not be opened");
-                    TurnipDriver.Result r = TurnipDriver.importZip(filesDir, in);
+                    String displayName = null;
+                    try (android.database.Cursor c = resolver.query(uri, new String[] {android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+                        if (c != null && c.moveToFirst()) displayName = c.getString(0);
+                    } catch (RuntimeException ignored) { }
+                    TurnipDriver.Result r = TurnipDriver.importZip(filesDir, in, displayName);
                     sentence[0] = r.sentence + (r.ok && !selected ? TurnipDriver.TEXT_SELECT : "");
                 } catch (IOException | RuntimeException e) {
                     sentence[0] = "The driver could not be imported (" + (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()) + ").";

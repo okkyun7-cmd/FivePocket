@@ -127,6 +127,31 @@ void* turnipOpenChosen(const std::string& files){
         ::mkdir(turnipDir.c_str(),0700);writeSmall(turnipDir+"last-start.txt",last);
         if(choice.turnip)turnipLastStart=turnipDir+"last-start.txt";
     }
+    // Auto-clear FivePocket's persistent VkPipelineCache whenever the active Vulkan driver changes
+    // (APK driver update, switching between auto/mixed/system/custom, or importing a new custom .zip),
+    // preventing stale compiled shaders from colliding across pinned-Mesa Turnip builds.
+    {
+        std::string activeSig;
+        if(!choice.turnip){
+            activeSig="system\n";
+        }else{
+            const std::string& d=(choice.source==turnip_choice::Source::Custom)?customDir:bundledDir;
+            const char* ln=(choice.source==turnip_choice::Source::BundledAuto)?"libvulkan_freedreno_auto.so":"libvulkan_freedreno.so";
+            struct stat st{};
+            const bool ok=::stat((d+ln).c_str(),&st)==0;
+            char buf[160];std::snprintf(buf,sizeof buf,"%s:%lld:%lld\n",turnip_choice::word(choice.source),
+                ok?static_cast<long long>(st.st_size):0LL, ok?static_cast<long long>(st.st_mtime):0LL);
+            activeSig=buf;
+        }
+        const std::string activeFile=turnipDir+"active-driver-sig.txt";
+        if(readSmall(activeFile)!=activeSig){
+            ::mkdir(turnipDir.c_str(),0700);writeSmall(activeFile,activeSig.c_str());
+            ::unlink((files+"/private-trace/pipeline-cache.bin").c_str());
+            ::unlink((files+"/private-trace/pipeline-cache.bin.tmp").c_str());
+            ::unlink((files+"/private-trace/pipeline-cache.loading").c_str());
+            __android_log_print(ANDROID_LOG_INFO,"RecompPrivateTrace","TURNIP_CACHE cleared driver=%s",activeSig.c_str());
+        }
+    }
     if(!choice.turnip)return nullptr;
     void* probe=dlopen("libturnip_probe.so",RTLD_NOW|RTLD_LOCAL);
     if(!probe){const char* why=dlerror();

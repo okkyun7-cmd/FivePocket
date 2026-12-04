@@ -35,6 +35,7 @@ final class TurnipDriver {
     static final String CUSTOM_DIR = DIR + "/custom";
     static final String LIBRARY = "libvulkan_freedreno.so";
     static final String META = "meta.json";
+    static final String SOURCE_NAME = "source-name.txt";
     static final String FAILED = DIR + "/failed.txt";
     static final String LAST = DIR + "/last-start.txt";
     /** GpuCheck's probe line, kept for the loader's Adreno 722 test (the system driver's device id and name). */
@@ -162,17 +163,25 @@ final class TurnipDriver {
             case SYSTEM: return HINT_SYSTEM;
             case BUNDLED_AUTO: return HINT_BUNDLED_AUTO;
             case BUNDLED: return HINT_BUNDLED;
-            case CUSTOM: return HINT_CUSTOM;
+            case CUSTOM: {
+                String c = customLabel;
+                return c != null ? "Selected: " + c + " (A: import). Applies at the next start." : HINT_CUSTOM;
+            }
             default: return HINT_AUTO;
         }
     }
 
     // ------------------------------------------------------------------------------------------------- what the loader left
 
-    /** The imported driver's name (its meta.json "name", else "imported"), or null when none is imported. */
+    /** The imported driver's filename (source-name.txt) or meta.json "name", else "imported"; null when none is imported. */
     static String customName(File filesDir) {
         File dir = new File(filesDir, CUSTOM_DIR);
         if (!new File(dir, LIBRARY).isFile()) return null;
+        byte[] srcBytes = read(new File(dir, SOURCE_NAME), 256);
+        if (srcBytes != null) {
+            String src = new String(srcBytes, StandardCharsets.UTF_8).trim();
+            if (!src.isEmpty()) return src;
+        }
         String name = metaString(read(new File(dir, META), MAX_META_BYTES), "name");
         return name == null || name.isEmpty() ? "imported" : name;
     }
@@ -210,9 +219,11 @@ final class TurnipDriver {
 
     /** The row's help line, read off the UI thread when the Settings tab loads (null: the row's own sentence). */
     private static volatile String status;
-    static final int STATUS_MAX = 100;
+    private static volatile String customLabel;
+    static final int STATUS_MAX = 140;
 
     static void refreshStatus(File filesDir) {
+        customLabel = filesDir == null ? null : customName(filesDir);
         String s = filesDir == null ? null : status(filesDir);
         status = s != null && s.length() > STATUS_MAX ? s.substring(0, STATUS_MAX - 1) + "\u2026" : s;
     }
@@ -253,6 +264,10 @@ final class TurnipDriver {
      * Never throws for a bad package: the Result says what was wrong.
      */
     static Result importZip(File filesDir, InputStream raw) {
+        return importZip(filesDir, raw, null);
+    }
+
+    static Result importZip(File filesDir, InputStream raw, String displayName) {
         File dir = new File(filesDir, DIR);
         File staging = new File(dir, "custom.new");
         File target = new File(filesDir, CUSTOM_DIR);
@@ -299,10 +314,14 @@ final class TurnipDriver {
             File renamed = new File(staging, LIBRARY);
             if (!library.equals(renamed) && !library.renameTo(renamed)) return fail("it could not be renamed");
             if (meta != null) AtomicFiles.write(new File(staging, META), meta);
+            if (displayName != null && !displayName.trim().isEmpty()) {
+                AtomicFiles.write(new File(staging, SOURCE_NAME), (displayName.trim() + "\n").getBytes(StandardCharsets.UTF_8));
+            }
             deleteTree(target);
             if (!staging.renameTo(target)) return fail("it could not be moved into place");
             clearFailed(filesDir);
-            String name = metaString(meta, "name");
+            refreshStatus(filesDir);
+            String name = (displayName != null && !displayName.trim().isEmpty()) ? displayName.trim() : metaString(meta, "name");
             if (name == null || name.isEmpty()) name = libraryEntry;
             return new Result(true, "Driver imported: " + name + ".", name);
         } catch (IOException | RuntimeException e) {
