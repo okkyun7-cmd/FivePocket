@@ -170,11 +170,13 @@ final class SettingsSchema {
             // (on by default: diag-se-big is one of the standing switches the app installs, config.json "switches"; off would
             // delete it at the next save)
             SettingSpec.toggleOn(EARLY_SUBMIT, "Performance", "Early GPU submit"),
-            SettingSpec.toggleOn(JOBS_BIG, "Performance", "RAGE jobs on big cores"),
-            SettingSpec.toggleOn(WORKER_BOOST, "Performance", "Vulkan worker boost"),
-            SettingSpec.toggleOn(AUDIO_LITTLE, "Performance", "Audio on little cores"),
-            SettingSpec.toggleOn(SCENE_BIG, "Performance", "Scene workers on big cores"),
-            SettingSpec.toggleOn(WIDE_HINT, "Performance", "Wide ADPF CPU hint"),
+            // Duo CPU-placement switches: off by default (on the Duo they stuttered more than they helped; {3-6} also leaves out
+            // the 2.6 GHz core 7). The player can still turn each on.
+            SettingSpec.toggle(JOBS_BIG, "Performance", "RAGE jobs on big cores"),
+            SettingSpec.toggle(WORKER_BOOST, "Performance", "Vulkan worker boost"),
+            SettingSpec.toggle(AUDIO_LITTLE, "Performance", "Audio on little cores"),
+            SettingSpec.toggle(SCENE_BIG, "Performance", "Scene workers on big cores"),
+            SettingSpec.toggle(WIDE_HINT, "Performance", "Wide ADPF CPU hint"),
             // Update 1 P6 My Music: the mode, the volume steps (MyMusicSettings.VOLUMES, default 80 %) and the order
             SettingSpec.choice(MY_MUSIC, "Music", "Mode", new String[] {"off", "everywhere"}, new String[] {"Off", "Everywhere"},
                     MY_MUSIC_OFF, false),

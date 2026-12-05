@@ -94,31 +94,8 @@ final class DuoProfile {
                 String outcome = applyDefaults(filesDir, true, CapabilityScanner.load(filesDir, SettingsScreen.inputOptionInApp()), running);
                 android.util.Log.i(ShipLog.TAG, "DUO_DEFAULTS " + outcome);
             }
-            if (!new File(filesDir, CPU_SWITCHES_RECORD).exists()) {
-                // One-time seed on Duo so existing installs also get diag-dp-jobs-big and diag-lat-worker-boost enabled;
-                // the player can still toggle either off in Settings > Performance afterwards.
-                File ptDir = new File(filesDir, "private-trace");
-                if (ptDir.isDirectory() || ptDir.mkdirs()) {
-                    for (String rel : new String[] {RuntimeMapping.DP_JOBS_BIG, RuntimeMapping.LAT_WORKER_BOOST}) {
-                        File sw = new File(filesDir, rel);
-                        if (!sw.exists()) AtomicFiles.write(sw, new byte[0]);
-                    }
-                    writeRecord(new File(filesDir, CPU_SWITCHES_RECORD), "diag-dp-jobs-big diag-lat-worker-boost");
-                    android.util.Log.i(ShipLog.TAG, "DUO_CPU_SWITCHES seeded");
-                }
-            }
-            if (!new File(filesDir, CPU_SWITCHES_V2_RECORD).exists()) {
-                // One-time seed on Duo for audio-little, scene-big, and wide ADPF hint.
-                File ptDir = new File(filesDir, "private-trace");
-                if (ptDir.isDirectory() || ptDir.mkdirs()) {
-                    for (String rel : new String[] {RuntimeMapping.AUDIO_LITTLE_SW, RuntimeMapping.SCENE_BIG_SW, RuntimeMapping.WIDE_HINT_SW}) {
-                        File sw = new File(filesDir, rel);
-                        if (!sw.exists()) AtomicFiles.write(sw, new byte[0]);
-                    }
-                    writeRecord(new File(filesDir, CPU_SWITCHES_V2_RECORD), "diag-v346-audio-little diag-place-scene-big diag-v333-wide-hint");
-                    android.util.Log.i(ShipLog.TAG, "DUO_CPU_SWITCHES_V2 seeded");
-                }
-            }
+            // (The one-time seeds of diag-dp-jobs-big, diag-lat-worker-boost, diag-v346-audio-little, diag-place-scene-big and
+            // diag-v333-wide-hint are gone: those switches are off by default on the Duo now.)
         } catch (Exception e) {
             android.util.Log.w(ShipLog.TAG, "DUO_DEFAULTS: " + e.getClass().getSimpleName());
         }
