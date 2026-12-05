@@ -23,6 +23,9 @@ val turnipDriverPath: String? = providers.gradleProperty("turnipDriver").orNull
 val turnipDriverAutoPath: String? = providers.gradleProperty("turnipDriverAuto").orNull
 val turnipDriverSha256: String? = providers.gradleProperty("turnipDriverSha256").orNull?.lowercase()
 val turnipAuto: String = providers.gradleProperty("turnipAuto").getOrElse("a722")
+// Fork (Duo, 2026-12-05): -PpublicDebuggable=true makes the public APK debuggable (diagnosis only): "adb shell run-as" can then reach
+// files/private-trace to place diag-* switch files and read what the game leaves there. The game code itself is unchanged.
+val publicDebuggable: Boolean = providers.gradleProperty("publicDebuggable").map { it == "true" }.getOrElse(false)
 val turnipDriverSource: File? = turnipDriverPath?.let { File(it) }
     ?: file("src/turnip/jniLibs/arm64-v8a/libvulkan_freedreno.so").takeIf { it.isFile }
 val turnipDriverAutoSource: File? = turnipDriverAutoPath?.let { File(it) }
@@ -80,7 +83,7 @@ android {
         // Public APK: only our loader/menu and text records. Never inherits the ship asset directory.
         create("public") {
             initWith(getByName("release"))
-            isDebuggable = false
+            isDebuggable = publicDebuggable   // fork: false unless -PpublicDebuggable=true (see above)
             isJniDebuggable = false
             // Unsigned by default: what is published is signed with a key of the owner's choosing. For test installs
             // -PpublicTestSigned makes Gradle sign it with the key the installed app carries today (the debug keystore,

@@ -11,6 +11,8 @@
 #include <android/log.h>
 #include "native_gamepad_snapshot.h"
 #include <cerrno>
+#include <cstddef>
+#include <cstdint>
 #include <cstdio>
 #include <cstring>
 #include <mutex>
@@ -233,6 +235,34 @@ bool privateProcess(){
     return bytes>0 && expected==name;
 }
 
+// Fork (Duo, 2026-12-05): the Retroid Pocket Duo's firmware keeps only ERROR lines in logcat (an INFO line, even one written
+// with "adb shell log -p i", never reaches the buffer), so every RecompRenderer / RecompPrivateTrace line is lost there.
+// With the switch file files/private-trace/diag-log-error the loader installs a process-wide liblog logger (API 30+) before
+// the game library opens: every line of this process is written at ERROR priority, tag and text unchanged, so
+// "adb logcat -s RecompRenderer" shows them again. Off (no file) changes nothing. Looked up with dlsym so minSdk 26 still links.
+// The layout of liblog's struct __android_log_message (API 30), spelled out so the NDK header's API guard does not matter.
+struct LogMessage{std::size_t struct_size;std::int32_t buffer_id;std::int32_t priority;const char* tag;const char* file;std::uint32_t line;const char* message;};
+using LogLogger=void(*)(const LogMessage*);
+using LogSetLogger=void(*)(LogLogger);
+LogLogger logdLogger=nullptr;
+void errorPriorityLogger(const LogMessage* message){
+    if(!message || !logdLogger)return;
+    LogMessage raised=*message;
+    if(raised.priority<ANDROID_LOG_ERROR)raised.priority=ANDROID_LOG_ERROR;
+    logdLogger(&raised);
+}
+void raiseLogsIfAsked(const std::string& files){
+    static std::once_flag once;
+    std::call_once(once,[&files]{
+        if(::access((files+"/private-trace/diag-log-error").c_str(),F_OK)!=0)return;
+        const auto set=reinterpret_cast<LogSetLogger>(dlsym(RTLD_DEFAULT,"__android_log_set_logger"));
+        logdLogger=reinterpret_cast<LogLogger>(dlsym(RTLD_DEFAULT,"__android_log_logd_logger"));
+        if(!set || !logdLogger){__android_log_print(ANDROID_LOG_ERROR,"RecompPrivateTrace","LOG_ERROR_PRIORITY unavailable");return;}
+        set(&errorPriorityLogger);
+        __android_log_print(ANDROID_LOG_INFO,"RecompPrivateTrace","LOG_ERROR_PRIORITY on (diag-log-error)");
+    });
+}
+
 bool libraryFile(int fd){
     struct stat info{};
     unsigned char header[64]{};
@@ -355,6 +385,7 @@ Java_dev_recompbootstrap_smoke_PrivateTraceActivity_runTrace(JNIEnv* env,jclass,
 #if RECOMP_TURNIP
         void* const turnipHandle=turnipOpenChosen(path); // Turnip default-on path (debug builds): before the game library opens
 #endif
+        raiseLogsIfAsked(path); // fork (Duo): diag-log-error, see raiseLogsIfAsked
         void* library=android_dlopen_ext((path+"/private-trace/"+libraryName(frameMode)).c_str(),RTLD_NOW|RTLD_LOCAL,&extension);
 #ifdef RECOMP_LOADER_OPEN_LOG
         // The build that is handed out only (CMake option RECOMP_LOADER_OPEN_LOG; the debug build's loader stays the
@@ -646,6 +677,7 @@ Java_dev_recompbootstrap_smoke_PrivateTraceActivity_checkAbi(JNIEnv* env,jclass,
     if(fd<0)return 3;
     if(!libraryFile(fd)){close(fd);return 4;}
     android_dlextinfo extension{};extension.flags=ANDROID_DLEXT_USE_LIBRARY_FD;extension.library_fd=fd;
+    raiseLogsIfAsked(path); // fork (Duo): diag-log-error, see raiseLogsIfAsked
     void* library=android_dlopen_ext((path+"/private-trace/"+LibraryName).c_str(),RTLD_NOW|RTLD_LOCAL,&extension);
     close(fd);
     if(!library)return 5;

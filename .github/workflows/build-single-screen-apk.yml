@@ -69,34 +69,43 @@ jobs:
           ls -l app/build/outputs/apk/public/
           unzip -l app/build/outputs/apk/public/*.apk | grep -E "lib/arm64-v8a/|assets/licenses/"
           unzip -l app/build/outputs/apk/public/*.apk | grep -q "lib/arm64-v8a/libturnip_probe.so" || { echo "the Turnip loader is missing"; exit 1; }
+          cp app/build/outputs/apk/public/*.apk "$RUNNER_TEMP/public.apk"
+          # fork (Duo, 2026-12-05): the same APK made debuggable, for diagnosis only (run-as reaches files/private-trace)
+          ./gradlew --no-daemon --max-workers=2 --no-configuration-cache :app:assemblePublic -PpublicDebuggable=true \
+            -PturnipAuto="${AUTO:-a722}" ${{ steps.driver.outputs.arg }}
+          cp app/build/outputs/apk/public/*.apk "$RUNNER_TEMP/public-debuggable.apk"
       - name: Sign (when the signing secrets are set)
         env:
           KEY_PEM: ${{ secrets.FP_SIGNING_KEY_PEM }}
           CERT_B64: ${{ secrets.FP_SIGNING_CERT_DER_B64 }}
         run: |
-          APK=$(ls editions/single-screen/android/app/build/outputs/apk/public/*.apk | head -1)
           OUT="$RUNNER_TEMP/out"; mkdir -p "$OUT"
-          NAME="FivePocket-duo-$(date -u +%Y%m%d-%H%M)"
+          STAMP="$(date -u +%Y%m%d-%H%M)"
+          BT="$ANDROID_HOME/build-tools/35.0.0"
           if [ -n "$KEY_PEM" ] && [ -n "$CERT_B64" ]; then
             umask 077
             printf '%s\n' "$KEY_PEM" > "$RUNNER_TEMP/key.pem"
             openssl pkcs8 -topk8 -nocrypt -in "$RUNNER_TEMP/key.pem" -outform DER -out "$RUNNER_TEMP/key.pk8"
             echo "$CERT_B64" | base64 -d > "$RUNNER_TEMP/cert.der"
-            BT="$ANDROID_HOME/build-tools/35.0.0"
-            "$BT/zipalign" -f -p 4 "$APK" "$RUNNER_TEMP/aligned.apk"
-            "$BT/apksigner" sign --key "$RUNNER_TEMP/key.pk8" --cert "$RUNNER_TEMP/cert.der" \
-              --out "$OUT/$NAME.apk" "$RUNNER_TEMP/aligned.apk"
-            "$BT/apksigner" verify --print-certs "$OUT/$NAME.apk"
-            rm -f "$RUNNER_TEMP/key.pem" "$RUNNER_TEMP/key.pk8"
-          else
-            echo "No signing secrets: the APK is unsigned (sign it before installing)."
-            cp "$APK" "$OUT/$NAME-unsigned.apk"
           fi
+          for V in public public-debuggable; do
+            NAME="FivePocket-duo-$STAMP"; [ "$V" = public-debuggable ] && NAME="FivePocket-duo-debuggable-$STAMP"
+            if [ -f "$RUNNER_TEMP/key.pk8" ]; then
+              "$BT/zipalign" -f -p 4 "$RUNNER_TEMP/$V.apk" "$RUNNER_TEMP/$V-aligned.apk"
+              "$BT/apksigner" sign --key "$RUNNER_TEMP/key.pk8" --cert "$RUNNER_TEMP/cert.der" \
+                --out "$OUT/$NAME.apk" "$RUNNER_TEMP/$V-aligned.apk"
+              "$BT/apksigner" verify --print-certs "$OUT/$NAME.apk"
+            else
+              echo "No signing secrets: the APK is unsigned (sign it before installing)."
+              cp "$RUNNER_TEMP/$V.apk" "$OUT/$NAME-unsigned.apk"
+            fi
+          done
+          rm -f "$RUNNER_TEMP/key.pem" "$RUNNER_TEMP/key.pk8"
       - name: Push the aligned unsigned APK to the apk-unsigned branch
         run: |
-          APK=$(ls editions/single-screen/android/app/build/outputs/apk/public/*.apk | head -1)
           D="$RUNNER_TEMP/apkbranch"; mkdir -p "$D"
-          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -f -p 4 "$APK" "$D/FivePocket-duo-unsigned.apk"
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -f -p 4 "$RUNNER_TEMP/public.apk" "$D/FivePocket-duo-unsigned.apk"
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -f -p 4 "$RUNNER_TEMP/public-debuggable.apk" "$D/FivePocket-duo-debuggable-unsigned.apk"
           cd "$D" && git init -q -b apk-unsigned && git config user.name ci && git config user.email ci@users.noreply.github.com
           echo "${GITHUB_SHA}" > SOURCE_COMMIT.txt
           git add -A && git commit -q -m "unsigned APK of ${GITHUB_SHA}"
