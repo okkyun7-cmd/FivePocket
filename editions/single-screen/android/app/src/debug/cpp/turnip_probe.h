@@ -222,6 +222,15 @@ inline void applyEnvironment(const std::string& files){
         }
         std::fclose(r);
     }
+    // Fork: Settings > Performance > Turnip fast clear cost (TurnipDriver.CLEAR_COST_FILE): "on" -> TU_AUTOTUNE_GENERIC_CLEAR_COST=1.
+    if(FILE* r=std::fopen((files+"/settings/turnip-clear-cost.txt").c_str(),"re")){
+        char word[32]={};if(std::fgets(word,sizeof word,r)){
+            for(char* c=word;*c;++c)if(*c=='\n' || *c=='\r' || *c==' '){*c=0;break;}
+            if(!std::strcmp(word,"on"))::setenv("TU_AUTOTUNE_GENERIC_CLEAR_COST","1",1);
+            TURNIP_LOG("TURNIP_CLEAR_COST %s",word[0]?word:"-");
+        }
+        std::fclose(r);
+    }
     FILE* f=std::fopen((files+"/settings/turnip-env.txt").c_str(),"re");if(!f)return;
     char line[512];int taken=0;
     while(taken<32 && std::fgets(line,sizeof line,f)){

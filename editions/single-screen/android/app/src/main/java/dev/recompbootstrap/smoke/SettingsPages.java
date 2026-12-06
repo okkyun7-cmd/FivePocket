@@ -36,7 +36,7 @@ final class SettingsPages {
             // page shows five rows and scrolls under a four-line notice (nothing is cut; SettingsPagesTest grouping)
             {SettingsSchema.PERFORMANCE_PRESET, SettingsSchema.MENU_MUSIC, SettingsSchema.GPU_DRIVER,
                     SettingsSchema.TURNIP_RENDER, SettingsSchema.TURNIP_LRZ, SettingsSchema.TURNIP_TILES,
-                    SettingsSchema.TURNIP_TEXFAST, SettingsSchema.EARLY_SUBMIT,
+                    SettingsSchema.TURNIP_TEXFAST, SettingsSchema.TURNIP_CLEAR_COST, SettingsSchema.EARLY_SUBMIT,
                     SettingsSchema.JOBS_BIG, SettingsSchema.WORKER_BOOST,
                     SettingsSchema.AUDIO_LITTLE, SettingsSchema.SCENE_BIG, SettingsSchema.WIDE_HINT},   // (fork: the graphics driver and Turnip tuning)
             {SettingsSchema.MY_MUSIC, SettingsSchema.MY_MUSIC_VOLUME, SettingsSchema.MY_MUSIC_ORDER}, // (Update 1 P6)
@@ -465,6 +465,7 @@ final class SettingsPages {
             case SettingsSchema.TURNIP_LRZ: return "Keep LRZ in more sysmem passes on Turnip Duo v7.12-mixed. Next start.";
             case SettingsSchema.TURNIP_TILES: return "Tile count cap before -mixed falls back from GMEM to sysmem. Next start.";
             case SettingsSchema.TURNIP_TEXFAST: return "Texture bandwidth reduction (aniso off, nearest mip, LOD bias). Next start.";
+            case SettingsSchema.TURNIP_CLEAR_COST: return "Count UBWC fast clears as free in Turnip autotune (v7.39+). Next start.";
             case SettingsSchema.EARLY_SUBMIT: return "Submit earlier passes before G-buffer recording (diag-se-big). Same picture.";
             case SettingsSchema.JOBS_BIG: return "Pin 4 RAGE job workers to big cores {3-6} (diag-dp-jobs-big). Applied live.";
             case SettingsSchema.WORKER_BOOST: return "Boost Vulkan worker to nice -4 during present drain (diag-lat-worker-boost).";

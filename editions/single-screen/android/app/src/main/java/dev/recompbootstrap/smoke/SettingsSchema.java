@@ -65,6 +65,8 @@ final class SettingsSchema {
             TURNIP_LRZ = "turnipLrz",
             TURNIP_TILES = "turnipTiles",
             TURNIP_TEXFAST = "turnipTexfast",
+            // fork: Turnip Duo v7.39+ autotune generic clear cost (TU_AUTOTUNE_GENERIC_CLEAR_COST=1)
+            TURNIP_CLEAR_COST = "turnipClearCost",
             // fork: submit_early.h switch (private-trace/diag-se-big): overlap pre-pass GPU work with G-buffer recording
             EARLY_SUBMIT = "earlySubmit",
             // fork (Duo): dp_jobs_big.h switch (private-trace/diag-dp-jobs-big): pin 4 RAGE job workers to big cores {3-6}
@@ -167,6 +169,8 @@ final class SettingsSchema {
                     TurnipDriver.TILES_DEFAULT, false),
             SettingSpec.choice(TURNIP_TEXFAST, "Performance", "Turnip texfast", TurnipDriver.TEXFAST_IDS, TurnipDriver.TEXFAST_LABELS,
                     TurnipDriver.TEXFAST_DEFAULT, false),
+            SettingSpec.choice(TURNIP_CLEAR_COST, "Performance", "Turnip fast clear cost", TurnipDriver.CLEAR_COST_IDS,
+                    TurnipDriver.CLEAR_COST_LABELS, TurnipDriver.CLEAR_COST_OFF, false),
             // (on by default: diag-se-big is one of the standing switches the app installs, config.json "switches"; off would
             // delete it at the next save)
             SettingSpec.toggleOn(EARLY_SUBMIT, "Performance", "Early GPU submit"),
@@ -345,6 +349,7 @@ final class SettingsSchema {
         if (key.equals(TURNIP_LRZ)) return value >= 0 && value < TurnipDriver.LRZ_HINTS.length ? TurnipDriver.LRZ_HINTS[value] : null;
         if (key.equals(TURNIP_TILES)) return value >= 0 && value < TurnipDriver.TILES_HINTS.length ? TurnipDriver.TILES_HINTS[value] : null;
         if (key.equals(TURNIP_TEXFAST)) return value >= 0 && value < TurnipDriver.TEXFAST_HINTS.length ? TurnipDriver.TEXFAST_HINTS[value] : null;
+        if (key.equals(TURNIP_CLEAR_COST)) return value >= 0 && value < TurnipDriver.CLEAR_COST_HINTS.length ? TurnipDriver.CLEAR_COST_HINTS[value] : null;
         if (key.equals(EARLY_SUBMIT)) return value != 0
                 ? "Submits pending passes before the heaviest pass (diag-se-big) to overlap CPU and GPU work."
                 : "Off: the first submission waits for the heaviest pass to be recorded (slower; for testing).";

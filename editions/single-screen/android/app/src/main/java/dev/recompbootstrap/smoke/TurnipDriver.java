@@ -132,6 +132,23 @@ final class TurnipDriver {
         return (TEXFAST_IDS[value] + "\n").getBytes(StandardCharsets.US_ASCII);
     }
 
+    static final String CLEAR_COST_FILE = "settings/turnip-clear-cost.txt";
+    static final int CLEAR_COST_OFF = 0, CLEAR_COST_ON = 1;
+    static final String[] CLEAR_COST_IDS = {"off", "on"};
+    static final String[] CLEAR_COST_LABELS = {"Off (default)", "On (fast clear free)"};
+    static final String[] CLEAR_COST_HINTS = {
+            "Standard clear cost in GMEM/sysmem autotune (-mixed / -auto).",
+            "Sets TU_AUTOTUNE_GENERIC_CLEAR_COST=1 for -mixed / -auto (v7.39+). Next start."};
+
+    static int parseClearCost(byte[] content) {
+        if (content == null) return CLEAR_COST_OFF;
+        return "on".equals(new String(content, StandardCharsets.US_ASCII).trim()) ? CLEAR_COST_ON : CLEAR_COST_OFF;
+    }
+
+    static byte[] clearCostContent(int value) {
+        return value == CLEAR_COST_ON ? "on\n".getBytes(StandardCharsets.US_ASCII) : null;
+    }
+
     static final long MAX_LIBRARY_BYTES = 96L << 20, MAX_META_BYTES = 16 << 10;
     static final int MAX_ENTRIES = 64;
 
