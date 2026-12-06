@@ -1365,7 +1365,12 @@ void stopYieldLocked(bool yield) { // v241 (under the scheduler lock: begin/clea
 #if defined(__ANDROID__) || defined(__linux__)
     if (yield == stopYieldApplied) return;
     if (yield && &recomp_v241_baseline && recomp_v241_baseline.load(std::memory_order_relaxed)) return;
-    for (const auto& t : stopYieldTids) if (const int tid = t.load(std::memory_order_relaxed)) (void)setpriority(PRIO_PROCESS, tid, yield ? 10 : 0);
+    // fork (Duo): restore each thread's own nice after the stop instead of 0 (0 erased recomp-render-w's -4 every frame)
+    static std::array<int, 4> savedNice{};
+    for (unsigned i = 0; i < stopYieldTids.size(); ++i) if (const int tid = stopYieldTids[i].load(std::memory_order_relaxed)) {
+        if (yield) { errno = 0; const int p = getpriority(PRIO_PROCESS, tid); savedNice[i] = (p == -1 && errno) ? 0 : (p > 0 ? 0 : p); }
+        (void)setpriority(PRIO_PROCESS, tid, yield ? 10 : savedNice[i]);
+    }
     stopYieldApplied = yield;
     if (yield) stopYields.fetch_add(1, std::memory_order_relaxed);
 #else

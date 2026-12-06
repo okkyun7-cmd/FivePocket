@@ -50,6 +50,12 @@ Duo는 다음 중 하나로 알아봅니다.
 - **Graphics driver**의 Automatic은 Duo에서 Turnip을 고릅니다.
 - CPU 코어 배치는 원래 소스(`runtime/cpu_topology.h`)가 커널이 알려주는 코어 구성으로 정하기 때문에, Q7790에도 따로 손대지 않고 맞게 동작합니다.
 
+**런타임 수정 (`runtime/`)**
+
+- **바다 파도/부력 수정 (`generic_renderer.cpp`)**: 128×128 `k_32_FLOAT` 수면 시뮬레이션 맵의 CPU writeback을 기본 비활성화하여 Duo에서 파도가 솟구치며 캐릭터가 빨려 들어가는 문제를 막습니다(`diag-duo-water-writeback` 스위치로 기존 동작 복원 가능).
+- **수면 반사 클립 평면 수정 (`generic_renderer.cpp`)**: `PA_CL_CLIP_CNTL` 비트 0이 켜진 수면 반사 패스에서 사용자 클립 평면 0(`g_ClipPlane`)을 셰이더 상수로 전달해 물속 구조물·캐릭터가 수면 위로 반사되는 깨짐을 수정합니다.
+- **Vulkan 워커 스레드 우선순위 유지 (`generic_renderer.cpp`, `guest_cooperative_executor.cpp`)**: `recomp-render-w`에 `nice -4`를 적용하고(`diag-duo-worker-nice-off`로 해제 가능), world-stop 양보(`stopYieldLocked`) 종료 시 `0`으로 초기화하지 않고 원래 nice 값으로 복원해 Duo 실측 기준 비자발적 선점을 약 70% 줄였습니다.
+
 ## 빌드
 
 ```

@@ -186,6 +186,7 @@ namespace { struct HostActivityScope { const char* p; explicit HostActivityScope
 #include <cstdarg>
 #include <cstdio>
 #include <cstring>
+#include <pthread.h> // fork (Duo): pthread_getname_np
 #include <deque>
 #include <condition_variable> // v204
 #include "freezewatch.h" // v965 (DIAGNOSTIC): the freeze self-report (RENDER_DIAG_FREEZEWATCH)
@@ -3332,7 +3333,7 @@ public:
     bool resolveWriteback=true,hdrContinuous=false; // v108: quantized 7e3 by default (see the switch read)
     // v613: k_32_FLOAT data maps up to 128x128 are written back too (wb::sizeEligible: the water simulation's velocity and
     // height maps the CPU's buoyancy reads); files/private-trace/diag-generic-no-data-writeback restores v75's 4096-texel cap.
-    bool dataWriteback=true;
+    bool dataWriteback=true; bool duoWaterWriteback=false; // fork (Duo): diag-duo-water-writeback (see queueWriteback)
     // v668: wb::cpuWritten destinations (the fog-of-war mask) follow the CPU's writes (texture(): a mismatch with the last
     // publication drops the resolved image); files/private-trace/diag-v668-no-cpu-reconcile restores v667 (the image wins).
     bool cpuReconcile=true;std::uint64_t cpuReconcileChecks=0,cpuReconcileDrops=0;
@@ -8775,6 +8776,10 @@ public:
             std::memcpy(&shared[state::AlphaWordS],&alpha.s,4);std::memcpy(&shared[state::AlphaWordE],&alpha.e,4);
             std::memcpy(&shared[state::AlphaWordC],&alpha.c,4);
             std::memcpy(&shared[70],halfPixel.data(),8); // 280: g_HalfPixelOffset (v40)
+            // fork (Duo, 2026-12-05): user clip plane 0 (PA_CL_CLIP_CNTL bit 0) into the pack shaders' g_ClipPlane (words 72-75) and its
+            // enable (word 76), from the device shadow's plane 0 (offset 10272). The water reflection pass sets it; without it the
+            // submerged part of the pier (and the player) is mirrored above the water.
+            if(reg(state,0x2204)&1u){for(unsigned k=0;k<4;++k)shared[72+k]=field(state,10272+4*k);shared[76]=1;}
             for(unsigned r=0;r<HeapSlots;++r)if(images[r] && images[r]->volume)shared[80]|=1u<<r; // 320: g_Texture3DMask (v41)
 #if defined(RECOMP_GC_MUTANT_WRITER) // host-test mutant: draw() writes a word the fold takes as draw-invariant (g_SwappedTexcoords)
             shared[65]=1;
@@ -10054,6 +10059,10 @@ public:
     void queueWriteback(const XenosTextureDescription& desc,std::uint32_t key,const Resolved& r,std::uint32_t dx,std::uint32_t dy,
                         std::uint32_t cw,std::uint32_t ch,bool swap,bool converted,unsigned level=0,bool raw=false) { // (v1194: + level, raw)
         if(!resolveWriteback || !writer || !wb::sizeEligible(desc.format,std::uint64_t{desc.width}*desc.height,dataWriteback))return; // v613 (v75: > MaxWritebackTexels)
+        // fork (Duo, 2026-12-05): the water simulation's 128x128 k_32_FLOAT maps stay on the GPU. Written back, the CPU's buoyancy
+        // follows the player's own wake into a pit that deepens every frame on the Duo (the player is pulled under in waves).
+        // files/private-trace/diag-duo-water-writeback writes them back as before. The k_8 fog-of-war mask is unaffected.
+        if(!duoWaterWriteback && desc.format==wb::DataFormat && std::uint64_t{desc.width}*desc.height>wb::ImageTexels)return;
         if(writebackOnly1x1 && std::uint64_t{desc.width}*desc.height!=1)return; // v79's diag-generic-writeback-1x1-only (v100)
         const auto refuse=[&](const char* w){++wbStats.refused;note("resolve-writeback-refused",w);};
         if(unsigned(converted)|rsKDiffers(r.image,rscale::One))return refuse(rsWritebackWhy(converted)); // (fsr-modes: + "scaled", never: rsResolvedK keeps every readable destination at 16)
@@ -10568,7 +10577,7 @@ public:
             if(writebackOn!=resolveWriteback || continuousOn!=hdrContinuous || dataOn!=dataWriteback || mosaicCheck==1)
                 GLOG("RENDER_GENERIC_V75_MODE resolve_writeback=%u writer=%u hdr_continuous=%u max_texels=%u data_writeback=%u data_texels=%u",unsigned(writebackOn),
                      unsigned(bool(writer)),unsigned(continuousOn),MaxWritebackTexels,unsigned(dataOn),wb::DataTexels);
-            dataWriteback=dataOn;
+            dataWriteback=dataOn;duoWaterWriteback=has("diag-duo-water-writeback"); // fork (Duo)
             if(!writebackOn && resolveWriteback){for(auto& sl:slots)sl.writebacks.clear();completedWritebacks.clear();}
             resolveWriteback=writebackOn;hdrContinuous=continuousOn;
             const bool adaptOn=!has("diag-generic-cpu-scaled"),feedsOn=!has("diag-generic-no-shader-feeds"); // v77
@@ -12600,6 +12609,7 @@ private:
     // ---- the renderer thread
     Viewer workerViewer;Reader workerReader;
     void execute(const async::Item& item) {
+        duoWorkerNice(); // fork (Duo): recomp-render-w at nice -4 (plain call: no new branch in this loop)
         if(asyncTestGate){std::lock_guard gate(*asyncTestGate);}
         if(asyncTestDelayUs)std::this_thread::sleep_for(std::chrono::microseconds(asyncTestDelayUs));
         // v178: a guest thread waiting for rendererMutex goes first (lockRenderer).
@@ -12757,6 +12767,25 @@ private:
     // core. files/private-trace/diag-lat-worker-nice: -4 throughout; diag-lat-worker-boost: -4 from the render thread's
     // queuePresent until this worker finished that present item (the backlog drain before vkQueuePresentKHR). Both switch files
     // are polled on the worker every 64 presents; removing them restores 0.
+    // fork (Duo): diag-lat-worker-nice never took effect on the Duo (measured NI=0 with the switch on), so the worker sets
+    // nice -4 on itself once, at its first item; files/private-trace/diag-duo-worker-nice-off keeps the old nice 0.
+    int duoNiceDone=0;unsigned duoNicePolls=0; // (worker only; -1: switched off)
+    [[gnu::noinline]] void duoWorkerNice() noexcept {
+#if defined(__ANDROID__)
+        if(duoNiceDone) { // (every 4096 items: re-apply -4 if something reset the worker to 0; +10 is a world stop, left alone)
+            if(duoNiceDone<0 || ++duoNicePolls%4096)return;
+            errno=0;const int now=getpriority(PRIO_PROCESS,0);
+            if(now==0 && errno==0)(void)setpriority(PRIO_PROCESS,0,-4);
+            return;
+        }
+        char name[32]={};
+        if(pthread_getname_np(pthread_self(),name,sizeof name)!=0 || std::strncmp(name,"recomp-render-w",15)!=0)return; // (only the named worker: never the render thread at -8)
+        duoNiceDone=1;
+        if(access(RECOMP_APP_PATH("/private-trace/diag-duo-worker-nice-off"),F_OK)==0){duoNiceDone=-1;return;}
+        const int self=int(gettid());const int rc=setpriority(PRIO_PROCESS,self,-4);
+        GLOG("RENDER_DUO_WORKER_NICE tid=%d rc=%d errno=%d",self,rc,rc?errno:0);
+#endif
+    }
     std::atomic<int> lat2WorkerTid{0};std::atomic<unsigned> lat2Mode{0};
     unsigned lat2NicePolls=0,lat2PrevMode=0;int lat2Applied=0; // (worker only)
     // (the worker's present item; noinline + noexcept: plain calls in execute(), no new branches or landing pads there)
