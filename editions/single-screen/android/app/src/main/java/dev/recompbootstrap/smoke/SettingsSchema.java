@@ -170,7 +170,7 @@ final class SettingsSchema {
             SettingSpec.choice(TURNIP_TEXFAST, "Performance", "Turnip texfast", TurnipDriver.TEXFAST_IDS, TurnipDriver.TEXFAST_LABELS,
                     TurnipDriver.TEXFAST_DEFAULT, false),
             SettingSpec.choice(TURNIP_CLEAR_COST, "Performance", "Turnip fast clear cost", TurnipDriver.CLEAR_COST_IDS,
-                    TurnipDriver.CLEAR_COST_LABELS, TurnipDriver.CLEAR_COST_OFF, false),
+                    TurnipDriver.CLEAR_COST_LABELS, TurnipDriver.CLEAR_COST_ON, false),
             // (on by default: diag-se-big is one of the standing switches the app installs, config.json "switches"; off would
             // delete it at the next save)
             SettingSpec.toggleOn(EARLY_SUBMIT, "Performance", "Early GPU submit"),
