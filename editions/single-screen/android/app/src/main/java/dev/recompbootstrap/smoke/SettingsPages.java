@@ -16,7 +16,7 @@ final class SettingsPages {
     // Update 1 P6: the My Music category exists only while MyMusicSettings.SHOWN (hidden until E-SR1); MUSIC is -1 meanwhile
     static final int DISPLAY = 0, FRAME_RATE = 1, WORLD = 2, CONTROLS = 3, PERFORMANCE = 4, MUSIC = MyMusicSettings.SHOWN ? 5 : -1,
             SAVE = MyMusicSettings.SHOWN ? 6 : 5, COUNT = SAVE + 1;
-    static final String[] TITLES = shown(new String[] {"Display", "Frame Rate", "World", "Controls", "Performance", "My Music", "Save And Restore"});
+    static final String[] TITLES = shown(new String[] {"화면", "프레임 레이트", "월드", "조작", "성능", "내 음악", "저장 및 복원"});
 
     /**
      * Which settings each category holds. Inside a category the rows stand in the settings schema's order. The rows
@@ -38,7 +38,9 @@ final class SettingsPages {
                     SettingsSchema.TURNIP_RENDER, SettingsSchema.TURNIP_LRZ, SettingsSchema.TURNIP_TILES,
                     SettingsSchema.TURNIP_TEXFAST, SettingsSchema.TURNIP_CLEAR_COST, SettingsSchema.EARLY_SUBMIT,
                     SettingsSchema.JOBS_BIG, SettingsSchema.WORKER_BOOST,
-                    SettingsSchema.AUDIO_LITTLE, SettingsSchema.SCENE_BIG, SettingsSchema.WIDE_HINT},   // (fork: the graphics driver and Turnip tuning)
+                    SettingsSchema.AUDIO_LITTLE, SettingsSchema.SCENE_BIG, SettingsSchema.WIDE_HINT,
+                    SettingsSchema.NATIVE_IMPORTS, SettingsSchema.GC_PREWARM_FOLD,
+                    SettingsSchema.EXEC_PERMIT_SPIN, SettingsSchema.EXEC_ROTATE_1MS},   // (fork: the graphics driver and Turnip tuning)
             {SettingsSchema.MY_MUSIC, SettingsSchema.MY_MUSIC_VOLUME, SettingsSchema.MY_MUSIC_ORDER}, // (Update 1 P6)
             {}});
 
@@ -461,17 +463,21 @@ final class SettingsPages {
             case SettingsSchema.APP_ICON: return "Which FivePocket logo is the app's icon on your home screen.";
             case SettingsSchema.LANGUAGE: return "The language of the game's text and menus.";
             case SettingsSchema.MENU_MUSIC: return "Plays the game's music on this menu. It fades out when the game starts.";
-            case SettingsSchema.TURNIP_RENDER: return "How Turnip draws each pass: in on-chip tiles or straight to memory. Next start.";
-            case SettingsSchema.TURNIP_LRZ: return "Keep LRZ in more sysmem passes on Turnip Duo v7.12-mixed. Next start.";
-            case SettingsSchema.TURNIP_TILES: return "Tile count cap before -mixed falls back from GMEM to sysmem. Next start.";
-            case SettingsSchema.TURNIP_TEXFAST: return "Texture bandwidth reduction (aniso off, nearest mip, LOD bias). Next start.";
-            case SettingsSchema.TURNIP_CLEAR_COST: return "Count UBWC fast clears as free in Turnip autotune (v7.39+). Next start.";
-            case SettingsSchema.EARLY_SUBMIT: return "Submit earlier passes before G-buffer recording (diag-se-big). Same picture.";
-            case SettingsSchema.JOBS_BIG: return "Pin 4 RAGE job workers to big cores {3-6} (diag-dp-jobs-big). Applied live.";
-            case SettingsSchema.WORKER_BOOST: return "Boost Vulkan worker to nice -4 during present drain (diag-lat-worker-boost).";
-            case SettingsSchema.AUDIO_LITTLE: return "Move audio thread to little cores {0-2} (diag-v346-audio-little). Applied live.";
-            case SettingsSchema.SCENE_BIG: return "Pin 4 scene workers to big cores {3-6} (diag-place-scene-big). Applied live.";
-            case SettingsSchema.WIDE_HINT: return "Extend ADPF performance hints to main + workers (diag-v333-wide-hint).";
+            case SettingsSchema.TURNIP_RENDER: return "Turnip 렌더링 방식: 온칩 타일(GMEM) 또는 직접 메모리(SYSMEM). 다음 실행 시 적용.";
+            case SettingsSchema.TURNIP_LRZ: return "Turnip Duo -mixed에서 sysmem 패스의 LRZ를 유지합니다. 다음 실행 시 적용.";
+            case SettingsSchema.TURNIP_TILES: return "-mixed에서 GMEM → sysmem 전환 타일 수 상한입니다. 다음 실행 시 적용.";
+            case SettingsSchema.TURNIP_TEXFAST: return "텍스처 대역폭 절감(이방성 끔, nearest mip, LOD 바이어스). 다음 실행 시 적용.";
+            case SettingsSchema.TURNIP_CLEAR_COST: return "Turnip 오토튠에서 UBWC 고속 클리어 비용을 무료로 계산합니다 (v7.39+).";
+            case SettingsSchema.EARLY_SUBMIT: return "G-버퍼 기록 전 이전 패스를 먼저 제출합니다 (diag-se-big). 화면 동일.";
+            case SettingsSchema.JOBS_BIG: return "RAGE 작업 워커 4개를 빅코어 {3-6}에 고정합니다 (diag-dp-jobs-big). 즉시 적용.";
+            case SettingsSchema.WORKER_BOOST: return "프레젠트 배출 중 Vulkan 워커를 nice -4로 부스트합니다 (diag-lat-worker-boost).";
+            case SettingsSchema.AUDIO_LITTLE: return "오디오 스레드를 리틀코어 {0-2}로 이동합니다 (diag-v346-audio-little). 즉시 적용.";
+            case SettingsSchema.SCENE_BIG: return "씬 워커 4개를 빅코어 {3-6}에 고정합니다 (diag-place-scene-big). 즉시 적용.";
+            case SettingsSchema.WIDE_HINT: return "ADPF 성능 힌트를 메인·워커까지 확장합니다 (diag-v333-wide-hint).";
+            case SettingsSchema.NATIVE_IMPORTS: return "임포트 호출·락·시간 회계를 네이티브 고속 경로로 처리 (diag-native-imports).";
+            case SettingsSchema.GC_PREWARM_FOLD: return "GPU 비용·인덱스 폴딩 프리워밍 활성화 (diag-gc-all). 다음 실행 시 적용.";
+            case SettingsSchema.EXEC_PERMIT_SPIN: return "협력 실행기 퍼밋 대기 시 100us 짧게 스핀 (diag-exec-permit-spin-short).";
+            case SettingsSchema.EXEC_ROTATE_1MS: return "스레드 로테이션 최소 대기 시간 1ms 설정 (diag-exec-rotate-after-1ms).";
             case SettingsSchema.GPU_DRIVER: {
                 String status = TurnipDriver.statusLine();   // (what the last start used, set when the Settings tab loads)
                 return status != null ? status : "The game's graphics driver. A on this row imports a Turnip driver .zip.";

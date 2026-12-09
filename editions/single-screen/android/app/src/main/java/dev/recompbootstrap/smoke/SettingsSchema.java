@@ -78,7 +78,15 @@ final class SettingsSchema {
             // fork (Duo): v202 scene workers on big cores {3-6} (private-trace/diag-place-scene-big)
             SCENE_BIG = "sceneBig",
             // fork (Duo): v333 second ADPF session for main + workers (private-trace/diag-v333-wide-hint)
-            WIDE_HINT = "wideHint";
+            WIDE_HINT = "wideHint",
+            // fork (Duo): native_imports.inc switch (private-trace/diag-native-imports): native imports + quiet clock
+            NATIVE_IMPORTS = "nativeImports",
+            // fork (Duo): gpu_cost_glue.inc switch (private-trace/diag-gc-all): GPU cost prewarm/index fold
+            GC_PREWARM_FOLD = "gcPrewarmFold",
+            // fork (Duo): guest_cooperative_executor.cpp switch (private-trace/diag-exec-permit-spin-short): 100 us permit spin
+            EXEC_PERMIT_SPIN = "execPermitSpin",
+            // fork (Duo): guest_cooperative_executor.cpp switch (private-trace/diag-exec-rotate-after-1ms): 1 ms rotation delay
+            EXEC_ROTATE_1MS = "execRotate1ms";
     /** Values of screenFill. */
     static final int SCREEN_FIT = 0, SCREEN_FILLED = 1;
     /** Values of touchControls. */
@@ -146,41 +154,46 @@ final class SettingsSchema {
                     new String[] {"60", "80", "100"}, new String[] {"60 %", "80 %", "100 %"}, 1, true),
             SettingSpec.choice(TOUCH_LAYOUT, "Controller", "Touch control layout",
                     new String[] {"b", "a"}, new String[] {"B (default)", "A"}, 0, false),
-            SettingSpec.choice(PERFORMANCE_PRESET, "Performance", "Preset", PerformancePresets.IDS, PerformancePresets.LABELS,
+            SettingSpec.choice(PERFORMANCE_PRESET, "Performance", "프리셋", PerformancePresets.IDS, PerformancePresets.LABELS,
                     PerformancePresets.MAX, false),
             // Update 1 haptics: the ids are the words of settings/haptics.txt (HapticsWords; Light = no file)
-            SettingSpec.choice(HAPTICS, "Performance", "Vibration", HapticsWords.IDS,
-                    new String[] {"Off", "Light (default)", "Full"}, RumbleMapper.LIGHT, false),
+            SettingSpec.choice(HAPTICS, "Performance", "진동", HapticsWords.IDS,
+                    new String[] {"끔", "약하게 (기본값)", "강하게"}, RumbleMapper.LIGHT, false),
             // 2026-11-22: the app icon, the app's own row like Vibration (its group); the launcher shows it on Display (SettingsPages).
             // AppIcon.IDS are the words of settings/app-icon.txt; Pink/Blue Dusk = no file.
-            SettingSpec.choice(APP_ICON, "Performance", "App icon", AppIcon.IDS, AppIcon.LABELS, AppIcon.DEFAULT, false),
+            SettingSpec.choice(APP_ICON, "Performance", "앱 아이콘", AppIcon.IDS, AppIcon.LABELS, AppIcon.DEFAULT, false),
             // 2026-11-22: the game's language, beside the app icon (same group, so the classic menu's groups do not change); the
             // launcher shows it on Display (SettingsPages). GameLanguage.IDS are the words of settings/language.txt.
-            SettingSpec.choice(LANGUAGE, "Performance", "Language", GameLanguage.IDS, GameLanguage.LABELS, GameLanguage.DEFAULT, false),
+            SettingSpec.choice(LANGUAGE, "Performance", "언어", GameLanguage.IDS, GameLanguage.LABELS, GameLanguage.DEFAULT, false),
             // next update: the launcher music, the app's own row (same group as the app icon); the launcher shows it on Performance
-            SettingSpec.toggleOn(MENU_MUSIC, "Performance", "Menu music"),
+            SettingSpec.toggleOn(MENU_MUSIC, "Performance", "메뉴 음악"),
             // fork: the graphics driver, the app's own row (same group); A on the row imports a Turnip driver .zip (SettingsScreen)
-            SettingSpec.choice(GPU_DRIVER, "Performance", "Graphics driver", TurnipDriver.IDS, TurnipDriver.LABELS, TurnipDriver.AUTO, false),
-            SettingSpec.choice(TURNIP_RENDER, "Performance", "Turnip rendering", TurnipDriver.RENDER_IDS, TurnipDriver.RENDER_LABELS,
+            SettingSpec.choice(GPU_DRIVER, "Performance", "그래픽 드라이버", TurnipDriver.IDS, TurnipDriver.LABELS, TurnipDriver.AUTO, false),
+            SettingSpec.choice(TURNIP_RENDER, "Performance", "Turnip 렌더링", TurnipDriver.RENDER_IDS, TurnipDriver.RENDER_LABELS,
                     TurnipDriver.RENDER_DEFAULT, false),
-            SettingSpec.choice(TURNIP_LRZ, "Performance", "Turnip LRZ keep (-mixed)", TurnipDriver.LRZ_IDS, TurnipDriver.LRZ_LABELS,
+            SettingSpec.choice(TURNIP_LRZ, "Performance", "Turnip LRZ 유지 (-mixed)", TurnipDriver.LRZ_IDS, TurnipDriver.LRZ_LABELS,
                     TurnipDriver.LRZ_OFF, false),
-            SettingSpec.choice(TURNIP_TILES, "Performance", "Turnip tile cap (-mixed)", TurnipDriver.TILES_IDS, TurnipDriver.TILES_LABELS,
+            SettingSpec.choice(TURNIP_TILES, "Performance", "Turnip 타일 상한 (-mixed)", TurnipDriver.TILES_IDS, TurnipDriver.TILES_LABELS,
                     TurnipDriver.TILES_DEFAULT, false),
-            SettingSpec.choice(TURNIP_TEXFAST, "Performance", "Turnip texfast", TurnipDriver.TEXFAST_IDS, TurnipDriver.TEXFAST_LABELS,
+            SettingSpec.choice(TURNIP_TEXFAST, "Performance", "Turnip 텍스처 가속", TurnipDriver.TEXFAST_IDS, TurnipDriver.TEXFAST_LABELS,
                     TurnipDriver.TEXFAST_DEFAULT, false),
-            SettingSpec.choice(TURNIP_CLEAR_COST, "Performance", "Turnip fast clear cost", TurnipDriver.CLEAR_COST_IDS,
+            SettingSpec.choice(TURNIP_CLEAR_COST, "Performance", "Turnip 고속 클리어 비용", TurnipDriver.CLEAR_COST_IDS,
                     TurnipDriver.CLEAR_COST_LABELS, TurnipDriver.CLEAR_COST_ON, false),
             // (on by default: diag-se-big is one of the standing switches the app installs, config.json "switches"; off would
             // delete it at the next save)
-            SettingSpec.toggleOn(EARLY_SUBMIT, "Performance", "Early GPU submit"),
+            SettingSpec.toggleOn(EARLY_SUBMIT, "Performance", "조기 GPU 제출"),
             // Duo CPU-placement switches: off by default (on the Duo they stuttered more than they helped; {3-6} also leaves out
             // the 2.6 GHz core 7). The player can still turn each on.
-            SettingSpec.toggle(JOBS_BIG, "Performance", "RAGE jobs on big cores"),
-            SettingSpec.toggle(WORKER_BOOST, "Performance", "Vulkan worker boost"),
-            SettingSpec.toggle(AUDIO_LITTLE, "Performance", "Audio on little cores"),
-            SettingSpec.toggle(SCENE_BIG, "Performance", "Scene workers on big cores"),
-            SettingSpec.toggle(WIDE_HINT, "Performance", "Wide ADPF CPU hint"),
+            SettingSpec.toggle(JOBS_BIG, "Performance", "RAGE 작업 빅코어 고정"),
+            SettingSpec.toggle(WORKER_BOOST, "Performance", "Vulkan 워커 부스트"),
+            SettingSpec.toggle(AUDIO_LITTLE, "Performance", "오디오 리틀코어 분리"),
+            SettingSpec.toggle(SCENE_BIG, "Performance", "씬 워커 빅코어 고정"),
+            SettingSpec.toggle(WIDE_HINT, "Performance", "확장 ADPF CPU 힌트"),
+            // Duo experimental runtime switches: off by default for user A/B testing
+            SettingSpec.toggle(NATIVE_IMPORTS, "Performance", "네이티브 임포트 고속 경로"),
+            SettingSpec.toggle(GC_PREWARM_FOLD, "Performance", "GPU 비용 프리워밍·폴딩"),
+            SettingSpec.toggle(EXEC_PERMIT_SPIN, "Performance", "실행기 퍼밋 짧은 스핀 (100us)"),
+            SettingSpec.toggle(EXEC_ROTATE_1MS, "Performance", "실행기 스레드 로테이션 완화 (1ms)"),
             // Update 1 P6 My Music: the mode, the volume steps (MyMusicSettings.VOLUMES, default 80 %) and the order
             SettingSpec.choice(MY_MUSIC, "Music", "Mode", new String[] {"off", "everywhere"}, new String[] {"Off", "Everywhere"},
                     MY_MUSIC_OFF, false),
@@ -351,23 +364,35 @@ final class SettingsSchema {
         if (key.equals(TURNIP_TEXFAST)) return value >= 0 && value < TurnipDriver.TEXFAST_HINTS.length ? TurnipDriver.TEXFAST_HINTS[value] : null;
         if (key.equals(TURNIP_CLEAR_COST)) return value >= 0 && value < TurnipDriver.CLEAR_COST_HINTS.length ? TurnipDriver.CLEAR_COST_HINTS[value] : null;
         if (key.equals(EARLY_SUBMIT)) return value != 0
-                ? "Submits pending passes before the heaviest pass (diag-se-big) to overlap CPU and GPU work."
-                : "Off: the first submission waits for the heaviest pass to be recorded (slower; for testing).";
+                ? "무거운 패스 전에 대기 중인 패스를 먼저 제출해 CPU/GPU 작업을 겹칩니다 (diag-se-big)."
+                : "꺼짐: 무거운 패스 기록 후 제출 (느릴 수 있음, 테스트용).";
         if (key.equals(JOBS_BIG)) return value != 0
-                ? "Pins the 4 RAGE job workers to big cores {3-6} (diag-dp-jobs-big) to cut CPU bottlenecks while driving."
-                : "Off: RAGE job workers may run on little cores {0-2} (default).";
+                ? "RAGE 작업 워커 4개를 빅코어 {3-6}에 고정합니다 (diag-dp-jobs-big)."
+                : "꺼짐: 기본 스케줄링 사용 (기본값).";
         if (key.equals(WORKER_BOOST)) return value != 0
-                ? "Boosts the Vulkan worker to nice -4 during present drain (diag-lat-worker-boost) for smoother pacing."
-                : "Off: Vulkan worker stays at nice 0 (default).";
+                ? "프레젠트 배출 중 Vulkan 워커를 nice -4로 높입니다 (diag-lat-worker-boost)."
+                : "꺼짐: Vulkan 워커 nice 0 유지 (기본값).";
         if (key.equals(AUDIO_LITTLE)) return value != 0
-                ? "Moves the audio engine thread to little cores {0-2} (diag-v346-audio-little) to free big cores for RAGE jobs."
-                : "Off: audio thread shares big cores (turn off if audio crackles).";
+                ? "오디오 스레드를 리틀코어 {0-2}로 분리합니다 (diag-v346-audio-little)."
+                : "꺼짐: 오디오 스레드 기본 배치 (기본값).";
         if (key.equals(SCENE_BIG)) return value != 0
-                ? "Pins the 4 scene workers to big cores {3-6} (diag-place-scene-big) instead of spilling to little cores."
-                : "Off: scene workers may run on little cores {0-2} (default).";
+                ? "씬 워커 4개를 빅코어 {3-6}에 고정합니다 (diag-place-scene-big)."
+                : "꺼짐: 씬 워커 기본 배치 (기본값).";
         if (key.equals(WIDE_HINT)) return value != 0
-                ? "Extends Android ADPF performance hints to main and worker threads (diag-v333-wide-hint) for faster clock boost."
-                : "Off: ADPF hints render thread only (default).";
+                ? "ADPF 성능 힌트를 메인·워커 스레드까지 확장합니다 (diag-v333-wide-hint)."
+                : "꺼짐: 렌더 스레드만 ADPF 힌트 사용 (기본값).";
+        if (key.equals(NATIVE_IMPORTS)) return value != 0
+                ? "임포트 호출·락·시간 회계를 네이티브 고속 경로로 실행합니다 (diag-native-imports)."
+                : "꺼짐: 기본 임포트 경로 사용 (기본값).";
+        if (key.equals(GC_PREWARM_FOLD)) return value != 0
+                ? "GPU 비용/인덱스 폴딩 프리워밍을 켭니다 (diag-gc-all). 다음 실행 시 적용."
+                : "꺼짐: GPU 비용 프리워밍 비활성화 (기본값).";
+        if (key.equals(EXEC_PERMIT_SPIN)) return value != 0
+                ? "협력 실행기 퍼밋 대기 시 futex 슬립 전 100us 짧게 스핀합니다 (diag-exec-permit-spin-short)."
+                : "꺼짐: 퍼밋 대기 시 바로 슬립 (기본값).";
+        if (key.equals(EXEC_ROTATE_1MS)) return value != 0
+                ? "스레드 로테이션 최소 대기 시간을 1ms로 설정해 잦은 교체를 줄입니다 (diag-exec-rotate-after-1ms)."
+                : "꺼짐: 즉시 로테이션 (기본값).";
         if (key.equals(LANGUAGE)) return GameLanguage.HINT;
         if (value == 100) return null;
         if (key.equals(WORLD_TRAFFIC)) return "Moving cars the game adds around you.";

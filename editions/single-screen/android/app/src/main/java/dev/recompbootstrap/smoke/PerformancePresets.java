@@ -20,7 +20,7 @@ final class PerformancePresets {
 
     static final int CUSTOM = 0, BATTERY = 1, ADAPTIVE = 2, MAX = 3;
     static final String[] IDS = {"custom", "battery", "adaptive", "max"};
-    static final String[] LABELS = {"Custom", "Battery", "Adaptive", "Max (default)"};
+    static final String[] LABELS = {"사용자 지정", "배터리", "가변", "최대 (기본값)"};
 
     /** The rows a preset sets, in this order in VALUES; no other row is ever written by a preset. */
     static final String[] KEYS = {SettingsSchema.FRAME_CAP, SettingsSchema.RENDER_SCALE, SettingsSchema.SCALER,
@@ -34,10 +34,10 @@ final class PerformancePresets {
     // PLACEHOLDER texts until the preset runs (experiment E-P1): they say what each preset sets, never what it saves.
     // (one line with the names of unavailable presets after it: at most 55 characters each)
     static final String[] NOTES = {
-            "Your own cap, render size, scaler and frame generation.",
-            "30 fps cap (console cap), 88 % render, GSR 1.",
-            "Automatic cap, 100 % render, FSR 1.",
-            "60 fps cap, 100 % render, FSR 1: the default."};
+            "프레임 제한, 렌더 해상도, 스케일러, 프레임 생성을 직접 지정.",
+            "30 fps 제한(콘솔 기준), 88% 렌더, GSR 1.",
+            "자동 프레임 제한, 100% 렌더, FSR 1.",
+            "60 fps 제한, 100% 렌더, FSR 1 (기본값)."};
     static final String TEXT_WORLD_KEPT = "World rows are not changed by a preset.";
     static final String TEXT_UNAVAILABLE = "Not in this game build: ";
 

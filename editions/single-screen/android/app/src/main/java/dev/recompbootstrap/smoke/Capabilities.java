@@ -172,7 +172,9 @@ final class Capabilities {
                 || key.equals(SettingsSchema.EARLY_SUBMIT)
                 || key.equals(SettingsSchema.JOBS_BIG) || key.equals(SettingsSchema.WORKER_BOOST)
                 || key.equals(SettingsSchema.AUDIO_LITTLE) || key.equals(SettingsSchema.SCENE_BIG)
-                || key.equals(SettingsSchema.WIDE_HINT)) {
+                || key.equals(SettingsSchema.WIDE_HINT)
+                || key.equals(SettingsSchema.NATIVE_IMPORTS) || key.equals(SettingsSchema.GC_PREWARM_FOLD)
+                || key.equals(SettingsSchema.EXEC_PERMIT_SPIN) || key.equals(SettingsSchema.EXEC_ROTATE_1MS)) {
             return null; // (fork: the app's own loader reads settings/gpu-driver.txt; any game build)
         }
         if (key.equals(SettingsSchema.MENU_MUSIC)) {

@@ -91,6 +91,10 @@ final class RuntimeMapping {
     static final String AUDIO_LITTLE_SW = "private-trace/diag-v346-audio-little"; // fork (Duo): move audio thread to little cores {0-2}
     static final String SCENE_BIG_SW = "private-trace/diag-place-scene-big"; // fork (Duo): pin 4 scene workers to big cores {3-6}
     static final String WIDE_HINT_SW = "private-trace/diag-v333-wide-hint"; // fork (Duo): ADPF 2nd session for main + workers
+    static final String NATIVE_IMPORTS_SW = "private-trace/diag-native-imports"; // fork (Duo): native imports + quiet clock fast path
+    static final String GC_PREWARM_FOLD_SW = "private-trace/diag-gc-all"; // fork (Duo): GPU cost prewarm/index fold
+    static final String EXEC_PERMIT_SPIN_SW = "private-trace/diag-exec-permit-spin-short"; // fork (Duo): 100 us executor permit spin
+    static final String EXEC_ROTATE_1MS_SW = "private-trace/diag-exec-rotate-after-1ms"; // fork (Duo): 1 ms minimum wait before thread rotation
     static final String MENU_MUSIC_TXT = MenuMusic.FILE; // "off" when Menu music is off (on, the default: no file), read by the launcher (next update)
 
     /**
@@ -108,7 +112,7 @@ final class RuntimeMapping {
      * Files of the app's own (touch-controls), written by plan() like the setting files but never looked for in the game library
      * (no game build reads them, so they are not runtime files and not probe names).
      */
-    private static final List<String> APP_FILES = Collections.unmodifiableList(Arrays.asList(TOUCH_CONTROLS_TXT, SCREEN_TXT, HAPTICS_TXT, MY_MUSIC_TXT, MenuWords.FILE, MenuWords.QUICK_FILE, DLC_PACKS, APP_ICON_TXT, MENU_MUSIC_TXT, GPU_DRIVER_TXT, TURNIP_RENDER_TXT, TURNIP_LRZ_TXT, TURNIP_TILES_TXT, TURNIP_TEXFAST_TXT, TURNIP_CLEAR_COST_TXT, EARLY_SUBMIT_BIG, DP_JOBS_BIG, LAT_WORKER_BOOST, AUDIO_LITTLE_SW, SCENE_BIG_SW, WIDE_HINT_SW));   // (Update 1: one list, haptics, My Music, the side menu's menu.txt and quick-menu.txt: owned, never in the plan)
+    private static final List<String> APP_FILES = Collections.unmodifiableList(Arrays.asList(TOUCH_CONTROLS_TXT, SCREEN_TXT, HAPTICS_TXT, MY_MUSIC_TXT, MenuWords.FILE, MenuWords.QUICK_FILE, DLC_PACKS, APP_ICON_TXT, MENU_MUSIC_TXT, GPU_DRIVER_TXT, TURNIP_RENDER_TXT, TURNIP_LRZ_TXT, TURNIP_TILES_TXT, TURNIP_TEXFAST_TXT, TURNIP_CLEAR_COST_TXT, EARLY_SUBMIT_BIG, DP_JOBS_BIG, LAT_WORKER_BOOST, AUDIO_LITTLE_SW, SCENE_BIG_SW, WIDE_HINT_SW, NATIVE_IMPORTS_SW, GC_PREWARM_FOLD_SW, EXEC_PERMIT_SPIN_SW, EXEC_ROTATE_1MS_SW));   // (Update 1: one list, haptics, My Music, the side menu's menu.txt and quick-menu.txt: owned, never in the plan)
     /**
      * Developer test files of the world sliders (world_load.h). A stopped A/B script leaves one behind; the game
      * ignores a file that was there when it started, so removing a leftover changes no picture. Only ever removed.
@@ -325,6 +329,10 @@ final class RuntimeMapping {
         want.put(AUDIO_LITTLE_SW, capabilities.effective(SettingsSchema.AUDIO_LITTLE, settings.get(SettingsSchema.AUDIO_LITTLE)) != 0 ? SWITCH : null);
         want.put(SCENE_BIG_SW, capabilities.effective(SettingsSchema.SCENE_BIG, settings.get(SettingsSchema.SCENE_BIG)) != 0 ? SWITCH : null);
         want.put(WIDE_HINT_SW, capabilities.effective(SettingsSchema.WIDE_HINT, settings.get(SettingsSchema.WIDE_HINT)) != 0 ? SWITCH : null);
+        want.put(NATIVE_IMPORTS_SW, capabilities.effective(SettingsSchema.NATIVE_IMPORTS, settings.get(SettingsSchema.NATIVE_IMPORTS)) != 0 ? SWITCH : null);
+        want.put(GC_PREWARM_FOLD_SW, capabilities.effective(SettingsSchema.GC_PREWARM_FOLD, settings.get(SettingsSchema.GC_PREWARM_FOLD)) != 0 ? SWITCH : null);
+        want.put(EXEC_PERMIT_SPIN_SW, capabilities.effective(SettingsSchema.EXEC_PERMIT_SPIN, settings.get(SettingsSchema.EXEC_PERMIT_SPIN)) != 0 ? SWITCH : null);
+        want.put(EXEC_ROTATE_1MS_SW, capabilities.effective(SettingsSchema.EXEC_ROTATE_1MS, settings.get(SettingsSchema.EXEC_ROTATE_1MS)) != 0 ? SWITCH : null);
 
         for (String leftover : REMOVE_ONLY) want.put(leftover, null);
 
@@ -452,6 +460,10 @@ final class RuntimeMapping {
         settings = supported(settings, capabilities, SettingsSchema.AUDIO_LITTLE, files.exists(AUDIO_LITTLE_SW) ? 1 : 0);
         settings = supported(settings, capabilities, SettingsSchema.SCENE_BIG, files.exists(SCENE_BIG_SW) ? 1 : 0);
         settings = supported(settings, capabilities, SettingsSchema.WIDE_HINT, files.exists(WIDE_HINT_SW) ? 1 : 0);
+        settings = supported(settings, capabilities, SettingsSchema.NATIVE_IMPORTS, files.exists(NATIVE_IMPORTS_SW) ? 1 : 0);
+        settings = supported(settings, capabilities, SettingsSchema.GC_PREWARM_FOLD, files.exists(GC_PREWARM_FOLD_SW) ? 1 : 0);
+        settings = supported(settings, capabilities, SettingsSchema.EXEC_PERMIT_SPIN, files.exists(EXEC_PERMIT_SPIN_SW) ? 1 : 0);
+        settings = supported(settings, capabilities, SettingsSchema.EXEC_ROTATE_1MS, files.exists(EXEC_ROTATE_1MS_SW) ? 1 : 0);
         return settings;
     }
 
