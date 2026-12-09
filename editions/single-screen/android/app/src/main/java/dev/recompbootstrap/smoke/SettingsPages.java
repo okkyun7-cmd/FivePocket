@@ -37,10 +37,7 @@ final class SettingsPages {
             {SettingsSchema.PERFORMANCE_PRESET, SettingsSchema.MENU_MUSIC, SettingsSchema.GPU_DRIVER,
                     SettingsSchema.TURNIP_RENDER, SettingsSchema.TURNIP_LRZ, SettingsSchema.TURNIP_TILES,
                     SettingsSchema.TURNIP_TEXFAST, SettingsSchema.TURNIP_CLEAR_COST, SettingsSchema.EARLY_SUBMIT,
-                    SettingsSchema.JOBS_BIG, SettingsSchema.WORKER_BOOST,
-                    SettingsSchema.AUDIO_LITTLE, SettingsSchema.SCENE_BIG, SettingsSchema.WIDE_HINT,
-                    SettingsSchema.NATIVE_IMPORTS, SettingsSchema.GC_PREWARM_FOLD,
-                    SettingsSchema.EXEC_PERMIT_SPIN, SettingsSchema.EXEC_ROTATE_1MS},   // (fork: the graphics driver and Turnip tuning)
+                    SettingsSchema.NATIVE_IMPORTS, SettingsSchema.GC_PREWARM_FOLD},   // (fork: the graphics driver and Turnip tuning)
             {SettingsSchema.MY_MUSIC, SettingsSchema.MY_MUSIC_VOLUME, SettingsSchema.MY_MUSIC_ORDER}, // (Update 1 P6)
             {}});
 
@@ -469,15 +466,8 @@ final class SettingsPages {
             case SettingsSchema.TURNIP_TEXFAST: return "텍스처 대역폭 절감(이방성 끔, nearest mip, LOD 바이어스). 다음 실행 시 적용.";
             case SettingsSchema.TURNIP_CLEAR_COST: return "Turnip 오토튠에서 UBWC 고속 클리어 비용을 무료로 계산합니다 (v7.39+).";
             case SettingsSchema.EARLY_SUBMIT: return "G-버퍼 기록 전 이전 패스를 먼저 제출합니다 (diag-se-big). 화면 동일.";
-            case SettingsSchema.JOBS_BIG: return "RAGE 작업 워커 4개를 빅코어 {3-6}에 고정합니다 (diag-dp-jobs-big). 즉시 적용.";
-            case SettingsSchema.WORKER_BOOST: return "프레젠트 배출 중 Vulkan 워커를 nice -4로 부스트합니다 (diag-lat-worker-boost).";
-            case SettingsSchema.AUDIO_LITTLE: return "오디오 스레드를 리틀코어 {0-2}로 이동합니다 (diag-v346-audio-little). 즉시 적용.";
-            case SettingsSchema.SCENE_BIG: return "씬 워커 4개를 빅코어 {3-6}에 고정합니다 (diag-place-scene-big). 즉시 적용.";
-            case SettingsSchema.WIDE_HINT: return "ADPF 성능 힌트를 메인·워커까지 확장합니다 (diag-v333-wide-hint).";
             case SettingsSchema.NATIVE_IMPORTS: return "임포트 호출·락·시간 회계를 네이티브 고속 경로로 처리 (diag-native-imports).";
             case SettingsSchema.GC_PREWARM_FOLD: return "GPU 비용·인덱스 폴딩 프리워밍 활성화 (diag-gc-all). 다음 실행 시 적용.";
-            case SettingsSchema.EXEC_PERMIT_SPIN: return "협력 실행기 퍼밋 대기 시 100us 짧게 스핀 (diag-exec-permit-spin-short).";
-            case SettingsSchema.EXEC_ROTATE_1MS: return "스레드 로테이션 최소 대기 시간 1ms 설정 (diag-exec-rotate-after-1ms).";
             case SettingsSchema.GPU_DRIVER: {
                 String status = TurnipDriver.statusLine();   // (what the last start used, set when the Settings tab loads)
                 return status != null ? status : "The game's graphics driver. A on this row imports a Turnip driver .zip.";

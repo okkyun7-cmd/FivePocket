@@ -86,15 +86,8 @@ final class RuntimeMapping {
     static final String TURNIP_TEXFAST_TXT = TurnipDriver.TEXFAST_FILE;
     static final String TURNIP_CLEAR_COST_TXT = TurnipDriver.CLEAR_COST_FILE;
     static final String EARLY_SUBMIT_BIG = "private-trace/diag-se-big"; // fork: submit_early.h ModeBig switch
-    static final String DP_JOBS_BIG = "private-trace/diag-dp-jobs-big"; // fork (Duo): pin 4 RAGE job workers to big cores {3-6}
-    static final String LAT_WORKER_BOOST = "private-trace/diag-lat-worker-boost"; // fork (Duo): boost Vulkan worker during present drain
-    static final String AUDIO_LITTLE_SW = "private-trace/diag-v346-audio-little"; // fork (Duo): move audio thread to little cores {0-2}
-    static final String SCENE_BIG_SW = "private-trace/diag-place-scene-big"; // fork (Duo): pin 4 scene workers to big cores {3-6}
-    static final String WIDE_HINT_SW = "private-trace/diag-v333-wide-hint"; // fork (Duo): ADPF 2nd session for main + workers
     static final String NATIVE_IMPORTS_SW = "private-trace/diag-native-imports"; // fork (Duo): native imports + quiet clock fast path
     static final String GC_PREWARM_FOLD_SW = "private-trace/diag-gc-all"; // fork (Duo): GPU cost prewarm/index fold
-    static final String EXEC_PERMIT_SPIN_SW = "private-trace/diag-exec-permit-spin-short"; // fork (Duo): 100 us executor permit spin
-    static final String EXEC_ROTATE_1MS_SW = "private-trace/diag-exec-rotate-after-1ms"; // fork (Duo): 1 ms minimum wait before thread rotation
     static final String MENU_MUSIC_TXT = MenuMusic.FILE; // "off" when Menu music is off (on, the default: no file), read by the launcher (next update)
 
     /**
@@ -112,7 +105,7 @@ final class RuntimeMapping {
      * Files of the app's own (touch-controls), written by plan() like the setting files but never looked for in the game library
      * (no game build reads them, so they are not runtime files and not probe names).
      */
-    private static final List<String> APP_FILES = Collections.unmodifiableList(Arrays.asList(TOUCH_CONTROLS_TXT, SCREEN_TXT, HAPTICS_TXT, MY_MUSIC_TXT, MenuWords.FILE, MenuWords.QUICK_FILE, DLC_PACKS, APP_ICON_TXT, MENU_MUSIC_TXT, GPU_DRIVER_TXT, TURNIP_RENDER_TXT, TURNIP_LRZ_TXT, TURNIP_TILES_TXT, TURNIP_TEXFAST_TXT, TURNIP_CLEAR_COST_TXT, EARLY_SUBMIT_BIG, DP_JOBS_BIG, LAT_WORKER_BOOST, AUDIO_LITTLE_SW, SCENE_BIG_SW, WIDE_HINT_SW, NATIVE_IMPORTS_SW, GC_PREWARM_FOLD_SW, EXEC_PERMIT_SPIN_SW, EXEC_ROTATE_1MS_SW));   // (Update 1: one list, haptics, My Music, the side menu's menu.txt and quick-menu.txt: owned, never in the plan)
+    private static final List<String> APP_FILES = Collections.unmodifiableList(Arrays.asList(TOUCH_CONTROLS_TXT, SCREEN_TXT, HAPTICS_TXT, MY_MUSIC_TXT, MenuWords.FILE, MenuWords.QUICK_FILE, DLC_PACKS, APP_ICON_TXT, MENU_MUSIC_TXT, GPU_DRIVER_TXT, TURNIP_RENDER_TXT, TURNIP_LRZ_TXT, TURNIP_TILES_TXT, TURNIP_TEXFAST_TXT, TURNIP_CLEAR_COST_TXT, EARLY_SUBMIT_BIG, NATIVE_IMPORTS_SW, GC_PREWARM_FOLD_SW));   // (Update 1: one list, haptics, My Music, the side menu's menu.txt and quick-menu.txt: owned, never in the plan)
     /**
      * Developer test files of the world sliders (world_load.h). A stopped A/B script leaves one behind; the game
      * ignores a file that was there when it started, so removing a leftover changes no picture. Only ever removed.
@@ -120,7 +113,11 @@ final class RuntimeMapping {
     private static final List<String> REMOVE_ONLY = Collections.unmodifiableList(Arrays.asList(
             "private-trace/diag-wl-test", "private-trace/diag-wl-test-min", "private-trace/diag-wl-test-vehicles",
             "private-trace/diag-wl-test-peds", "private-trace/diag-wl-test-parked", "private-trace/diag-wl-test-scenario",
-            "private-trace/diag-wl-test-lod", "private-trace/diag-wl-lod-unlock"));
+            "private-trace/diag-wl-test-lod", "private-trace/diag-wl-lod-unlock",
+            "private-trace/diag-dp-jobs-big", "private-trace/diag-lat-worker-boost",
+            "private-trace/diag-v346-audio-little", "private-trace/diag-place-scene-big",
+            "private-trace/diag-v333-wide-hint", "private-trace/diag-exec-permit-spin-short",
+            "private-trace/diag-exec-rotate-after-1ms"));
     private static final List<String> OWNED = Collections.unmodifiableList(join(join(SETTING_FILES, APP_FILES), REMOVE_ONLY));
     /** SETTING_FILES without the two files only the app reads. */
     private static final List<String> RUNTIME = Collections.unmodifiableList(new ArrayList<String>(SETTING_FILES.subList(2, SETTING_FILES.size())));
@@ -324,15 +321,8 @@ final class RuntimeMapping {
         want.put(TURNIP_TEXFAST_TXT, TurnipDriver.texfastContent(capabilities.effective(SettingsSchema.TURNIP_TEXFAST, settings.get(SettingsSchema.TURNIP_TEXFAST))));
         want.put(TURNIP_CLEAR_COST_TXT, TurnipDriver.clearCostContent(capabilities.effective(SettingsSchema.TURNIP_CLEAR_COST, settings.get(SettingsSchema.TURNIP_CLEAR_COST))));
         want.put(EARLY_SUBMIT_BIG, capabilities.effective(SettingsSchema.EARLY_SUBMIT, settings.get(SettingsSchema.EARLY_SUBMIT)) != 0 ? SWITCH : null);
-        want.put(DP_JOBS_BIG, capabilities.effective(SettingsSchema.JOBS_BIG, settings.get(SettingsSchema.JOBS_BIG)) != 0 ? SWITCH : null);
-        want.put(LAT_WORKER_BOOST, capabilities.effective(SettingsSchema.WORKER_BOOST, settings.get(SettingsSchema.WORKER_BOOST)) != 0 ? SWITCH : null);
-        want.put(AUDIO_LITTLE_SW, capabilities.effective(SettingsSchema.AUDIO_LITTLE, settings.get(SettingsSchema.AUDIO_LITTLE)) != 0 ? SWITCH : null);
-        want.put(SCENE_BIG_SW, capabilities.effective(SettingsSchema.SCENE_BIG, settings.get(SettingsSchema.SCENE_BIG)) != 0 ? SWITCH : null);
-        want.put(WIDE_HINT_SW, capabilities.effective(SettingsSchema.WIDE_HINT, settings.get(SettingsSchema.WIDE_HINT)) != 0 ? SWITCH : null);
         want.put(NATIVE_IMPORTS_SW, capabilities.effective(SettingsSchema.NATIVE_IMPORTS, settings.get(SettingsSchema.NATIVE_IMPORTS)) != 0 ? SWITCH : null);
         want.put(GC_PREWARM_FOLD_SW, capabilities.effective(SettingsSchema.GC_PREWARM_FOLD, settings.get(SettingsSchema.GC_PREWARM_FOLD)) != 0 ? SWITCH : null);
-        want.put(EXEC_PERMIT_SPIN_SW, capabilities.effective(SettingsSchema.EXEC_PERMIT_SPIN, settings.get(SettingsSchema.EXEC_PERMIT_SPIN)) != 0 ? SWITCH : null);
-        want.put(EXEC_ROTATE_1MS_SW, capabilities.effective(SettingsSchema.EXEC_ROTATE_1MS, settings.get(SettingsSchema.EXEC_ROTATE_1MS)) != 0 ? SWITCH : null);
 
         for (String leftover : REMOVE_ONLY) want.put(leftover, null);
 
@@ -455,15 +445,8 @@ final class RuntimeMapping {
         settings = supported(settings, capabilities, SettingsSchema.TURNIP_TEXFAST, TurnipDriver.parseTexfast(files.exists(TURNIP_TEXFAST_TXT) ? content(files, TURNIP_TEXFAST_TXT) : null));
         settings = supported(settings, capabilities, SettingsSchema.TURNIP_CLEAR_COST, TurnipDriver.parseClearCost(files.exists(TURNIP_CLEAR_COST_TXT) ? content(files, TURNIP_CLEAR_COST_TXT) : null));
         settings = supported(settings, capabilities, SettingsSchema.EARLY_SUBMIT, files.exists(EARLY_SUBMIT_BIG) ? 1 : 0);
-        settings = supported(settings, capabilities, SettingsSchema.JOBS_BIG, files.exists(DP_JOBS_BIG) ? 1 : 0);
-        settings = supported(settings, capabilities, SettingsSchema.WORKER_BOOST, files.exists(LAT_WORKER_BOOST) ? 1 : 0);
-        settings = supported(settings, capabilities, SettingsSchema.AUDIO_LITTLE, files.exists(AUDIO_LITTLE_SW) ? 1 : 0);
-        settings = supported(settings, capabilities, SettingsSchema.SCENE_BIG, files.exists(SCENE_BIG_SW) ? 1 : 0);
-        settings = supported(settings, capabilities, SettingsSchema.WIDE_HINT, files.exists(WIDE_HINT_SW) ? 1 : 0);
         settings = supported(settings, capabilities, SettingsSchema.NATIVE_IMPORTS, files.exists(NATIVE_IMPORTS_SW) ? 1 : 0);
         settings = supported(settings, capabilities, SettingsSchema.GC_PREWARM_FOLD, files.exists(GC_PREWARM_FOLD_SW) ? 1 : 0);
-        settings = supported(settings, capabilities, SettingsSchema.EXEC_PERMIT_SPIN, files.exists(EXEC_PERMIT_SPIN_SW) ? 1 : 0);
-        settings = supported(settings, capabilities, SettingsSchema.EXEC_ROTATE_1MS, files.exists(EXEC_ROTATE_1MS_SW) ? 1 : 0);
         return settings;
     }
 

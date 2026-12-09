@@ -69,24 +69,10 @@ final class SettingsSchema {
             TURNIP_CLEAR_COST = "turnipClearCost",
             // fork: submit_early.h switch (private-trace/diag-se-big): overlap pre-pass GPU work with G-buffer recording
             EARLY_SUBMIT = "earlySubmit",
-            // fork (Duo): dp_jobs_big.h switch (private-trace/diag-dp-jobs-big): pin 4 RAGE job workers to big cores {3-6}
-            JOBS_BIG = "jobsBig",
-            // fork (Duo): latency_lat2.h switch (private-trace/diag-lat-worker-boost): boost Vulkan worker to nice -4 during present drain
-            WORKER_BOOST = "workerBoost",
-            // fork (Duo): v346 audio thread on little cores {0-2} (private-trace/diag-v346-audio-little)
-            AUDIO_LITTLE = "audioLittle",
-            // fork (Duo): v202 scene workers on big cores {3-6} (private-trace/diag-place-scene-big)
-            SCENE_BIG = "sceneBig",
-            // fork (Duo): v333 second ADPF session for main + workers (private-trace/diag-v333-wide-hint)
-            WIDE_HINT = "wideHint",
             // fork (Duo): native_imports.inc switch (private-trace/diag-native-imports): native imports + quiet clock
             NATIVE_IMPORTS = "nativeImports",
             // fork (Duo): gpu_cost_glue.inc switch (private-trace/diag-gc-all): GPU cost prewarm/index fold
-            GC_PREWARM_FOLD = "gcPrewarmFold",
-            // fork (Duo): guest_cooperative_executor.cpp switch (private-trace/diag-exec-permit-spin-short): 100 us permit spin
-            EXEC_PERMIT_SPIN = "execPermitSpin",
-            // fork (Duo): guest_cooperative_executor.cpp switch (private-trace/diag-exec-rotate-after-1ms): 1 ms rotation delay
-            EXEC_ROTATE_1MS = "execRotate1ms";
+            GC_PREWARM_FOLD = "gcPrewarmFold";
     /** Values of screenFill. */
     static final int SCREEN_FIT = 0, SCREEN_FILLED = 1;
     /** Values of touchControls. */
@@ -182,18 +168,9 @@ final class SettingsSchema {
             // (on by default: diag-se-big is one of the standing switches the app installs, config.json "switches"; off would
             // delete it at the next save)
             SettingSpec.toggleOn(EARLY_SUBMIT, "Performance", "조기 GPU 제출"),
-            // Duo CPU-placement switches: off by default (on the Duo they stuttered more than they helped; {3-6} also leaves out
-            // the 2.6 GHz core 7). The player can still turn each on.
-            SettingSpec.toggle(JOBS_BIG, "Performance", "RAGE 작업 빅코어 고정"),
-            SettingSpec.toggle(WORKER_BOOST, "Performance", "Vulkan 워커 부스트"),
-            SettingSpec.toggle(AUDIO_LITTLE, "Performance", "오디오 리틀코어 분리"),
-            SettingSpec.toggle(SCENE_BIG, "Performance", "씬 워커 빅코어 고정"),
-            SettingSpec.toggle(WIDE_HINT, "Performance", "확장 ADPF CPU 힌트"),
-            // Duo experimental runtime switches: off by default for user A/B testing
-            SettingSpec.toggle(NATIVE_IMPORTS, "Performance", "네이티브 임포트 고속 경로"),
-            SettingSpec.toggle(GC_PREWARM_FOLD, "Performance", "GPU 비용 프리워밍·폴딩"),
-            SettingSpec.toggle(EXEC_PERMIT_SPIN, "Performance", "실행기 퍼밋 짧은 스핀 (100us)"),
-            SettingSpec.toggle(EXEC_ROTATE_1MS, "Performance", "실행기 스레드 로테이션 완화 (1ms)"),
+            // Duo measured runtime optimizations: on by default (16.34 -> 19.92 FPS, 0 spikes on RP Duo)
+            SettingSpec.toggleOn(NATIVE_IMPORTS, "Performance", "네이티브 임포트 고속 경로"),
+            SettingSpec.toggleOn(GC_PREWARM_FOLD, "Performance", "GPU 비용 프리워밍·폴딩"),
             // Update 1 P6 My Music: the mode, the volume steps (MyMusicSettings.VOLUMES, default 80 %) and the order
             SettingSpec.choice(MY_MUSIC, "Music", "Mode", new String[] {"off", "everywhere"}, new String[] {"Off", "Everywhere"},
                     MY_MUSIC_OFF, false),
@@ -366,33 +343,12 @@ final class SettingsSchema {
         if (key.equals(EARLY_SUBMIT)) return value != 0
                 ? "무거운 패스 전에 대기 중인 패스를 먼저 제출해 CPU/GPU 작업을 겹칩니다 (diag-se-big)."
                 : "꺼짐: 무거운 패스 기록 후 제출 (느릴 수 있음, 테스트용).";
-        if (key.equals(JOBS_BIG)) return value != 0
-                ? "RAGE 작업 워커 4개를 빅코어 {3-6}에 고정합니다 (diag-dp-jobs-big)."
-                : "꺼짐: 기본 스케줄링 사용 (기본값).";
-        if (key.equals(WORKER_BOOST)) return value != 0
-                ? "프레젠트 배출 중 Vulkan 워커를 nice -4로 높입니다 (diag-lat-worker-boost)."
-                : "꺼짐: Vulkan 워커 nice 0 유지 (기본값).";
-        if (key.equals(AUDIO_LITTLE)) return value != 0
-                ? "오디오 스레드를 리틀코어 {0-2}로 분리합니다 (diag-v346-audio-little)."
-                : "꺼짐: 오디오 스레드 기본 배치 (기본값).";
-        if (key.equals(SCENE_BIG)) return value != 0
-                ? "씬 워커 4개를 빅코어 {3-6}에 고정합니다 (diag-place-scene-big)."
-                : "꺼짐: 씬 워커 기본 배치 (기본값).";
-        if (key.equals(WIDE_HINT)) return value != 0
-                ? "ADPF 성능 힌트를 메인·워커 스레드까지 확장합니다 (diag-v333-wide-hint)."
-                : "꺼짐: 렌더 스레드만 ADPF 힌트 사용 (기본값).";
         if (key.equals(NATIVE_IMPORTS)) return value != 0
-                ? "임포트 호출·락·시간 회계를 네이티브 고속 경로로 실행합니다 (diag-native-imports)."
-                : "꺼짐: 기본 임포트 경로 사용 (기본값).";
+                ? "임포트 호출·락·시간 회계를 네이티브 고속 경로로 실행합니다 (diag-native-imports, 기본값)."
+                : "꺼짐: 기본 임포트 경로 사용 (테스트용).";
         if (key.equals(GC_PREWARM_FOLD)) return value != 0
-                ? "GPU 비용/인덱스 폴딩 프리워밍을 켭니다 (diag-gc-all). 다음 실행 시 적용."
-                : "꺼짐: GPU 비용 프리워밍 비활성화 (기본값).";
-        if (key.equals(EXEC_PERMIT_SPIN)) return value != 0
-                ? "협력 실행기 퍼밋 대기 시 futex 슬립 전 100us 짧게 스핀합니다 (diag-exec-permit-spin-short)."
-                : "꺼짐: 퍼밋 대기 시 바로 슬립 (기본값).";
-        if (key.equals(EXEC_ROTATE_1MS)) return value != 0
-                ? "스레드 로테이션 최소 대기 시간을 1ms로 설정해 잦은 교체를 줄입니다 (diag-exec-rotate-after-1ms)."
-                : "꺼짐: 즉시 로테이션 (기본값).";
+                ? "GPU 비용/인덱스 폴딩 프리워밍을 켭니다 (diag-gc-all, 기본값). 다음 실행 시 적용."
+                : "꺼짐: GPU 비용 프리워밍 비활성화 (테스트용).";
         if (key.equals(LANGUAGE)) return GameLanguage.HINT;
         if (value == 100) return null;
         if (key.equals(WORLD_TRAFFIC)) return "Moving cars the game adds around you.";
